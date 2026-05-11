@@ -1,0 +1,397 @@
+[gd_scene format=3 uid="uid://by5vadnvv5ttg"]
+
+[ext_resource type="Script" uid="uid://btldc8l11mndn" path="res://ChunkManager.cs" id="1_86ljf"]
+[ext_resource type="PackedScene" uid="uid://cy7rlrj453q2r" path="res://Chunk.tscn" id="1_bexhn"]
+[ext_resource type="Script" uid="uid://vonyufsxd66k" path="res://BlockManager.cs" id="1_t7iv1"]
+[ext_resource type="Script" uid="uid://bx2gvpki8y6r1" path="res://Block.cs" id="2_m3clv"]
+[ext_resource type="Texture2D" uid="uid://d27lesvij8q4j" path="res://BlockTextures/stone.png" id="3_mxnmf"]
+[ext_resource type="Texture2D" uid="uid://boh486ox4ivbx" path="res://BlockTextures/dirt.png" id="4_4eo0i"]
+[ext_resource type="AudioStream" uid="uid://bysf5yfhaqle6" path="res://SFX/dirt-break.wav" id="4_wesx8"]
+[ext_resource type="Texture2D" uid="uid://bg7b6p2x4b6ee" path="res://BlockTextures/grass-top.png" id="5_86ljf"]
+[ext_resource type="Texture2D" uid="uid://diwkniltokba4" path="res://BlockTextures/grass.png" id="5_mxnmf"]
+[ext_resource type="AudioStream" uid="uid://en8pis2c0efq" path="res://SFX/grass-walking.wav" id="7_3ppgv"]
+[ext_resource type="Texture2D" uid="uid://clsqdue8vr44" path="res://BlockTextures/default_water.png" id="7_3ywx5"]
+[ext_resource type="PackedScene" uid="uid://ddprc127xx735" path="res://Player.tscn" id="8_4eo0i"]
+[ext_resource type="Script" uid="uid://rt2tof0oiuk1" path="res://Biome.cs" id="8_ofirr"]
+[ext_resource type="Texture2D" uid="uid://cds81paixr4xr" path="res://BlockTextures/sand.png" id="9_d6u53"]
+[ext_resource type="AudioStream" uid="uid://baq3daget3gbq" path="res://SFX/Cloudy_Pillars.ogg" id="12_wesx8"]
+[ext_resource type="Texture2D" uid="uid://cjtauxphnsgmk" path="res://UI/inventorySlot.png" id="13_sypgb"]
+[ext_resource type="Script" uid="uid://c73iqoxfoojhe" path="res://Hotbar.cs" id="13_viiqw"]
+[ext_resource type="Texture2D" uid="uid://cc536qbe0kkxp" path="res://UI/Items/grass.png" id="14_dn5x0"]
+[ext_resource type="Texture2D" uid="uid://ck4va2c720oen" path="res://UI/Items/dirt.png" id="15_yye10"]
+[ext_resource type="Texture2D" uid="uid://c5f78vd26plsc" path="res://UI/Items/leaves.png" id="16_pd0bf"]
+[ext_resource type="Texture2D" uid="uid://b4sn858f5tc4n" path="res://UI/Items/sand.png" id="17_viiqw"]
+[ext_resource type="Texture2D" uid="uid://kay2ob3e81yp" path="res://UI/Items/stone.png" id="18_105nu"]
+[ext_resource type="Texture2D" uid="uid://bwdesk3sauejh" path="res://UI/Items/wood.png" id="19_s0cgv"]
+[ext_resource type="Texture2D" uid="uid://gwnduf5cv84f" path="res://UI/inventorySelect.png" id="20_pd0bf"]
+[ext_resource type="Script" uid="uid://c7x2u2q0ffkbk" path="res://AudioManager.cs" id="21_audiomanager"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_mxnmf"]
+
+[sub_resource type="Sky" id="Sky_4eo0i"]
+sky_material = SubResource("ProceduralSkyMaterial_mxnmf")
+
+[sub_resource type="Environment" id="Environment_86ljf"]
+background_mode = 2
+sky = SubResource("Sky_4eo0i")
+glow_enabled = true
+volumetric_fog_density = 0.01
+volumetric_fog_sky_affect = 0.505
+
+[sub_resource type="Resource" id="Resource_3ywx5"]
+script = ExtResource("2_m3clv")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_ofirr"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("3_mxnmf")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("4_wesx8")
+PlaceSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_d6u53"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("4_4eo0i")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("7_3ppgv")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_sypgb"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("5_mxnmf")
+TopTexture = ExtResource("5_86ljf")
+BottomTexture = ExtResource("4_4eo0i")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("7_3ppgv")
+PlaceSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_dn5x0"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("7_3ywx5")
+TopTexture = ExtResource("7_3ywx5")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("4_wesx8")
+PlaceSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_esphl"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("4_4eo0i")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("7_3ppgv")
+PlaceSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_5qkpu"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("5_mxnmf")
+TopTexture = ExtResource("5_86ljf")
+BottomTexture = ExtResource("4_4eo0i")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("7_3ppgv")
+PlaceSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_dcckh"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("3_mxnmf")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_jftiw"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("7_3ywx5")
+TopTexture = ExtResource("7_3ywx5")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("4_wesx8")
+PlaceSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_yye10"]
+script = ExtResource("8_ofirr")
+BiomeName = "Grassy Plains"
+SurfaceBlock = SubResource("Resource_5qkpu")
+SubSurfaceBlock = SubResource("Resource_esphl")
+UndergroundBlock = SubResource("Resource_dcckh")
+WaterBlock = SubResource("Resource_jftiw")
+HeightMultiplier = 0.75
+HeightOffset = 64.0
+metadata/_custom_type_script = "uid://rt2tof0oiuk1"
+
+[sub_resource type="Resource" id="Resource_pd0bf"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("9_d6u53")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("7_3ppgv")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_viiqw"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("9_d6u53")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("7_3ppgv")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_105nu"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("3_mxnmf")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_s0cgv"]
+script = ExtResource("2_m3clv")
+Texture = ExtResource("7_3ywx5")
+BreakSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("4_wesx8")
+WalkSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_3ppgv"]
+script = ExtResource("8_ofirr")
+BiomeName = "Desert"
+SurfaceBlock = SubResource("Resource_viiqw")
+SubSurfaceBlock = SubResource("Resource_pd0bf")
+UndergroundBlock = SubResource("Resource_105nu")
+WaterBlock = SubResource("Resource_s0cgv")
+SubSurfaceDepth = 10
+HeightMultiplier = 0.1
+HeightOffset = 64.0
+metadata/_custom_type_script = "uid://rt2tof0oiuk1"
+
+[node name="Level" type="Node3D" unique_id=285811045]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=884138737]
+environment = SubResource("Environment_86ljf")
+
+[node name="BlockManager" type="Node" parent="." unique_id=1562956688]
+script = ExtResource("1_t7iv1")
+Air = SubResource("Resource_3ywx5")
+Stone = SubResource("Resource_ofirr")
+Dirt = SubResource("Resource_d6u53")
+Grass = SubResource("Resource_sypgb")
+Water = SubResource("Resource_dn5x0")
+Biomes = [SubResource("Resource_yye10"), SubResource("Resource_3ppgv")]
+TerrainVariability = 0.5
+
+[node name="AudioManager" type="Node" parent="." unique_id=123456789]
+script = ExtResource("21_audiomanager")
+BackgroundMusicTracks = [ExtResource("12_wesx8")]
+MusicVolumeDb = -20.0
+SfxVolumeDb = 20.0
+
+[node name="ChunkManager" type="Node" parent="." unique_id=429459389]
+script = ExtResource("1_86ljf")
+ChunkScene = ExtResource("1_bexhn")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1020652432]
+transform = Transform3D(0.46081528, -0.2357292, -0.8556174, 0.88722795, 0.14605623, 0.43760043, 0.021813056, -0.9607806, 0.27645048, 157.62538, 655.83167, 206.55576)
+shadow_enabled = true
+
+[node name="Player" parent="." unique_id=508202163 instance=ExtResource("8_4eo0i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 268.82523, 0)
+
+[node name="Overlay" type="CanvasLayer" parent="." unique_id=653800317]
+
+[node name="Hotbar" type="MarginContainer" parent="Overlay" unique_id=1080943893]
+custom_minimum_size = Vector2(600, 70)
+layout_direction = 2
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -304.0
+offset_top = -84.0
+offset_right = 304.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/margin_bottom = 20
+script = ExtResource("13_viiqw")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Overlay/Hotbar" unique_id=140988995]
+layout_mode = 2
+alignment = 1
+
+[node name="InventorySlot1" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer" unique_id=1128525297]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("13_sypgb")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer/InventorySlot1" unique_id=2000462716]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = -2.0
+texture = ExtResource("14_dn5x0")
+expand_mode = 1
+
+[node name="InventorySlot2" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer" unique_id=1077362385]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("13_sypgb")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer/InventorySlot2" unique_id=1957821855]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = -2.0
+texture = ExtResource("15_yye10")
+expand_mode = 1
+
+[node name="InventorySlot3" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer" unique_id=17696589]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("13_sypgb")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer/InventorySlot3" unique_id=1438741293]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = -2.0
+texture = ExtResource("16_pd0bf")
+expand_mode = 1
+
+[node name="InventorySlot4" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer" unique_id=717145136]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("13_sypgb")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer/InventorySlot4" unique_id=1667078370]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = -2.0
+texture = ExtResource("17_viiqw")
+expand_mode = 1
+
+[node name="InventorySlot5" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer" unique_id=1269088231]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("13_sypgb")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer/InventorySlot5" unique_id=899403696]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = -2.0
+texture = ExtResource("18_105nu")
+expand_mode = 1
+
+[node name="InventorySlot6" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer" unique_id=279792615]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("13_sypgb")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer/InventorySlot6" unique_id=1538777585]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = -2.0
+texture = ExtResource("19_s0cgv")
+expand_mode = 1
+
+[node name="InventorySlot7" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer" unique_id=706081610]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("13_sypgb")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer/InventorySlot7" unique_id=1412252015]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = -2.0
+texture = ExtResource("14_dn5x0")
+expand_mode = 1
+
+[node name="InventorySlot8" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer" unique_id=1127271193]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("13_sypgb")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer/InventorySlot8" unique_id=1778664017]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = -2.0
+texture = ExtResource("19_s0cgv")
+expand_mode = 1
+
+[node name="InventorySlot9" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer" unique_id=900090516]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("13_sypgb")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/Hotbar/HBoxContainer/InventorySlot9" unique_id=1644871382]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = -2.0
+texture = ExtResource("14_dn5x0")
+expand_mode = 1
+
+[node name="Selector" type="TextureRect" parent="Overlay/Hotbar" unique_id=1559994667]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("20_pd0bf")
+expand_mode = 1
+stretch_mode = 5

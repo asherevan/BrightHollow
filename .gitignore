@@ -1,0 +1,10 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+.vscode/
+
+*.x86_64
+*.arm64
+*.mono
+SFX/Cloudy_Pillars.ogg
+SFX/Cloudy_Pillars.ogg.import

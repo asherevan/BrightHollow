@@ -6,5 +6,7 @@
 *.x86_64
 *.arm64
 *.mono
+*.exe
 SFX/Cloudy_Pillars.ogg
 SFX/Cloudy_Pillars.ogg.import
+data_BrightHollow*

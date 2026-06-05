@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.Linq.Expressions;
 //using System.Numerics;
 
@@ -14,7 +15,23 @@ public partial class Chunk : StaticBody3D
 	[Export]
 	public MeshInstance3D MeshInstance { get; set; }
 
-	public static Vector3I dimensions = new Vector3I(16, 256, 16);
+	private List<Node3D> _decorationInstances = new();
+	private Dictionary<Decoration, int> _decorationCounts = new();
+
+	public static Vector3I dimensions = new Vector3I(16, 1024, 16);
+
+	private void ClearDecorations()
+	{
+		foreach (var instance in _decorationInstances)
+		{
+			if (IsInstanceValid(instance))
+			{
+				instance.QueueFree();
+			}
+		}
+		_decorationInstances.Clear();
+		_decorationCounts.Clear();
+	}
 
 	private static readonly Vector3I[] _vertices = new Vector3I[]
 	{
@@ -41,6 +58,10 @@ public partial class Chunk : StaticBody3D
 
 	private int[,] _surfaceHeights = new int[dimensions.X, dimensions.Z];
 
+	private int _maxFilledY = 0;
+	private bool _hasFaces = false;
+	private bool _needsMaxYRecalc = false;
+
 	public Vector2I ChunkPosition { get; private set; }
 
 	[Export]
@@ -49,6 +70,12 @@ public partial class Chunk : StaticBody3D
 	[Export]
 	public FastNoiseLite BiomeNoise { get; set; }
 
+	[Export]
+	public FastNoiseLite CaveNoise { get; set; }
+
+	[Export]
+	public FastNoiseLite DecorationNoise { get; set; }
+
 	// Called when the chunk is placed or remapped in the world.
 	public void SetChunkPosition(Vector2I position)
 	{
@@ -56,77 +83,118 @@ public partial class Chunk : StaticBody3D
 		ChunkPosition = position;
 		CallDeferred(Node3D.MethodName.SetGlobalPosition, new Vector3(ChunkPosition.X * dimensions.X, 0, ChunkPosition.Y * dimensions.Z));
 
-		Generate();
-		Update();
+		// Defer heavy work to avoid blocking the main thread during repositioning.
+		CallDeferred(nameof(Generate));
+		CallDeferred(nameof(Update));
+		ChunkManager.Instance.CallDeferred(nameof(ChunkManager.EnsureStructureForChunk), this);
 	}
 	
 
 	public void Generate()
 	{
+		_maxFilledY = 0;
+		_needsMaxYRecalc = false;
+		ClearDecorations();
 		for (int x = 0; x < dimensions.X; x++)
 		{
-			for (int y = 0; y < dimensions.Y; y++)
+			for (int z = 0; z < dimensions.Z; z++)
 			{
-				for (int z = 0; z < dimensions.Z; z++)
+				var globalBlockPosition = ChunkPosition * new Vector2I(dimensions.X, dimensions.Z) + new Vector2(x, z);
+
+				// Base height noise, scaled by global terrain variability.
+				var heightNoise = (Noise?.GetNoise2D(globalBlockPosition.X, globalBlockPosition.Y) ?? 0f) * BlockManager.Instance.TerrainVariability;
+				var baseGroundHeight = (int)(dimensions.Y * ((heightNoise + 1f) / 2f));
+
+				// Biome selection with blending for smooth transitions.
+				var biomeNoise = (BiomeNoise ?? Noise)?.GetNoise2D(globalBlockPosition.X * 0.08f, globalBlockPosition.Y * 0.08f) ?? 0f;
+				var biomeIndex = (biomeNoise + 1f) / 2f * (BlockManager.Instance.Biomes?.Length ?? 0);
+				var biomeFloor = Mathf.Clamp(Mathf.FloorToInt(biomeIndex), 0, (BlockManager.Instance.Biomes?.Length ?? 1) - 1);
+				var biomeCeil = Mathf.Clamp(Mathf.CeilToInt(biomeIndex), 0, (BlockManager.Instance.Biomes?.Length ?? 1) - 1);
+				var blendFactor = biomeIndex - biomeFloor;
+
+				Biome biome1 = BlockManager.Instance.Biomes != null && BlockManager.Instance.Biomes.Length > 0 ? BlockManager.Instance.Biomes[biomeFloor] : null;
+				Biome biome2 = BlockManager.Instance.Biomes != null && BlockManager.Instance.Biomes.Length > 0 ? BlockManager.Instance.Biomes[biomeCeil] : biome1;
+
+				// Blend height modifiers between adjacent biomes.
+				float blendedMultiplier = Mathf.Lerp(biome1?.HeightMultiplier ?? 1.0f, biome2?.HeightMultiplier ?? 1.0f, blendFactor);
+				float blendedOffset = Mathf.Lerp(biome1?.HeightOffset ?? 0.0f, biome2?.HeightOffset ?? 0.0f, blendFactor);
+
+				// Apply biome-specific height adjustments.
+				var adjustedHeight = baseGroundHeight * blendedMultiplier + blendedOffset;
+				var groundHeight = Mathf.Clamp((int)adjustedHeight, 0, dimensions.Y - 1);
+
+				_surfaceHeights[x, z] = groundHeight;
+				var waterHeight = Mathf.RoundToInt(dimensions.Y * 0.25f);
+
+				for (int y = 0; y < dimensions.Y; y++)
 				{
 					Block block;
-
-					var globalBlockPosition = ChunkPosition * new Vector2I(dimensions.X, dimensions.Z) + new Vector2(x, z);
-
-					// Base height noise, scaled by global terrain variability.
-					var heightNoise = (Noise?.GetNoise2D(globalBlockPosition.X, globalBlockPosition.Y) ?? 0f) * BlockManager.Instance.TerrainVariability;
-					var baseGroundHeight = (int)(dimensions.Y * ((heightNoise + 1f) / 2f));
-
-					// Biome selection with blending for smooth transitions.
-					var biomeNoise = (BiomeNoise ?? Noise)?.GetNoise2D(globalBlockPosition.X * 0.1f, globalBlockPosition.Y * 0.1f) ?? 0f;
-					var biomeIndex = (biomeNoise + 1f) / 2f * (BlockManager.Instance.Biomes?.Length ?? 0);
-					var biomeFloor = Mathf.FloorToInt(biomeIndex);
-					var biomeCeil = Mathf.CeilToInt(biomeIndex);
-					var blendFactor = biomeIndex - biomeFloor;
-
-					Biome biome1 = BlockManager.Instance.Biomes != null && biomeFloor < BlockManager.Instance.Biomes.Length ? BlockManager.Instance.Biomes[biomeFloor] : null;
-					Biome biome2 = BlockManager.Instance.Biomes != null && biomeCeil < BlockManager.Instance.Biomes.Length ? BlockManager.Instance.Biomes[biomeCeil] : biome1;
-
-					// Blend height modifiers between adjacent biomes.
-					float blendedMultiplier = Mathf.Lerp(biome1?.HeightMultiplier ?? 1.0f, biome2?.HeightMultiplier ?? 1.0f, blendFactor);
-					float blendedOffset = Mathf.Lerp(biome1?.HeightOffset ?? 0.0f, biome2?.HeightOffset ?? 0.0f, blendFactor);
-
-					// Apply biome-specific height adjustments.
-					var adjustedHeight = baseGroundHeight * blendedMultiplier + blendedOffset;
-					var groundHeight = Mathf.Clamp((int)adjustedHeight, 0, dimensions.Y - 1);
-
-					_surfaceHeights[x, z] = groundHeight;
-
-					var waterHeight = Mathf.RoundToInt(dimensions.Y * 0.25f);
-
-					// Choose block based on blended biome properties (use biome1 for simplicity, or blend block types too).
 					var effectiveBiome = biome1 ?? BlockManager.Instance.DefaultBiome;
-					if (effectiveBiome != null)
+
+					if (y > groundHeight)
 					{
-						block = effectiveBiome.GetBlockForHeight(y, groundHeight, waterHeight, BlockManager.Instance.Air);
+						block = BlockManager.Instance.Air;
+					}
+					else if (y == 0)
+					{
+						block = BlockManager.Instance.Barrier; // Bedrock layer to prevent falling out of the world.
 					}
 					else
 					{
-						// Preserve legacy behavior when no biomes are configured.
-						if (y < groundHeight / 2)
+						var caveFactor = (CaveNoise ?? Noise)?.GetNoise3D(globalBlockPosition.X, y * ChunkManager.Instance.CaveVerticalScale, globalBlockPosition.Y) ?? -1f;
+						var depthFromSurface = groundHeight - y;
+						var depthNormalized = Mathf.Clamp(depthFromSurface / (groundHeight + 1f), 0f, 1f);
+						var caveThreshold = ChunkManager.Instance.CaveThreshold + (1f - depthNormalized) * ChunkManager.Instance.CaveSurfaceBias - depthNormalized * ChunkManager.Instance.CaveDeepBias;
+						var isCave = caveFactor > caveThreshold;
+
+						if (isCave)
 						{
-							block = BlockManager.Instance.Stone;
+							if (depthFromSurface <= ChunkManager.Instance.CaveEntranceMaxDepth)
+							{
+								for (int yy = y; yy <= groundHeight && yy < dimensions.Y; yy++)
+								{
+									_blocks[x, yy, z] = BlockManager.Instance.Air;
+								}
+								// skip processed heights up to surface
+								y = groundHeight;
+								continue;
+							}
+							else
+							{
+								block = BlockManager.Instance.Air;
+							}
 						}
-						else if (y < groundHeight)
+						else if (effectiveBiome != null)
 						{
-							block = BlockManager.Instance.Dirt;
-						}
-						else if (y == groundHeight)
-						{
-							block = BlockManager.Instance.Grass;
+							block = effectiveBiome.GetBlockForHeight(y, groundHeight, waterHeight, BlockManager.Instance.Air);
 						}
 						else
 						{
-							block = BlockManager.Instance.Air;
+							// Preserve legacy behavior when no biomes are configured.
+							if (y < groundHeight / 2)
+							{
+								block = BlockManager.Instance.Stone;
+							}
+							else if (y < groundHeight)
+							{
+								block = BlockManager.Instance.Dirt;
+							}
+							else if (y == groundHeight)
+							{
+								block = BlockManager.Instance.Grass;
+							}
+							else
+							{
+								block = BlockManager.Instance.Air;
+							}
 						}
 					}
 
 					_blocks[x, y, z] = block;
+					if (block != BlockManager.Instance.Air)
+					{
+						if (y > _maxFilledY) _maxFilledY = y;
+					}
 				}
 			}
 		}
@@ -136,9 +204,33 @@ public partial class Chunk : StaticBody3D
 	{
 		_surfaceTool.Begin(Mesh.PrimitiveType.Triangles);
 
+		_hasFaces = false;
+
+		if (_needsMaxYRecalc)
+		{
+			_needsMaxYRecalc = false;
+			_maxFilledY = 0;
+			for (int x = 0; x < dimensions.X; x++)
+			{
+				for (int z = 0; z < dimensions.Z; z++)
+				{
+					for (int y = dimensions.Y - 1; y >= 0; y--)
+					{
+						if (_blocks[x, y, z] != BlockManager.Instance.Air)
+						{
+							if (y > _maxFilledY) _maxFilledY = y;
+							break;
+						}
+					}
+				}
+			}
+		}
+
+		// Only iterate up to the highest filled Y to avoid scanning huge empty vertical space.
+		var maxY = Mathf.Clamp(_maxFilledY, 0, dimensions.Y - 1);
 		for (int x = 0; x < dimensions.X; x++)
 		{
-			for (int y = 0; y < dimensions.Y; y++)
+			for (int y = 0; y <= maxY; y++)
 			{
 				for (int z = 0; z < dimensions.Z; z++)
 				{
@@ -147,11 +239,21 @@ public partial class Chunk : StaticBody3D
 			}
 		}
 
+		if (!_hasFaces)
+		{
+			MeshInstance.Mesh = null;
+			CollisionShape.Shape = null;
+			return;
+		}
+
 		_surfaceTool.SetMaterial(BlockManager.Instance.ChunkMaterial);
 		var mesh = _surfaceTool.Commit();
 
 		MeshInstance.Mesh = mesh;
-		CollisionShape.Shape = mesh.CreateTrimeshShape();
+		if (mesh != null)
+		{
+			CollisionShape.Shape = mesh.CreateTrimeshShape();
+		}
 	}
 
 	private void CreateBlockMesh(Vector3I blockPosition)
@@ -159,11 +261,6 @@ public partial class Chunk : StaticBody3D
 		var block = _blocks[blockPosition.X, blockPosition.Y, blockPosition.Z];
 
 		if (block == BlockManager.Instance.Air) return;
-
-		// Optimization: Skip generating side faces for blocks well below the local surface height,
-		// assuming they are underground and not visible (accounts for varying terrain and potential caves).
-		var localSurfaceHeight = _surfaceHeights[blockPosition.X, blockPosition.Z];
-		var isUnderground = blockPosition.Y < localSurfaceHeight - 2; // Margin to avoid cutting off near-surface blocks change the 2 if faces get cut off unexpectedly
 
 		if (CheckTransparent(blockPosition + Vector3I.Up))
 		{
@@ -175,32 +272,30 @@ public partial class Chunk : StaticBody3D
 			CreateFaceMesh(_bottom, blockPosition, block.BottomTexture ?? block.Texture);
 		}
 
-		if (!isUnderground)
+		if (CheckTransparent(blockPosition + Vector3I.Left))
 		{
-			if (CheckTransparent(blockPosition + Vector3I.Left))
-			{
-				CreateFaceMesh(_left, blockPosition, block.Texture);
-			}
+			CreateFaceMesh(_left, blockPosition, block.Texture);
+		}
 
-			if (CheckTransparent(blockPosition + Vector3I.Right))
-			{
-				CreateFaceMesh(_right, blockPosition, block.Texture);
-			}
+		if (CheckTransparent(blockPosition + Vector3I.Right))
+		{
+			CreateFaceMesh(_right, blockPosition, block.Texture);
+		}
 
-			if (CheckTransparent(blockPosition + Vector3I.Forward))
-			{
-				CreateFaceMesh(_front, blockPosition, block.Texture);
-			}
+		if (CheckTransparent(blockPosition + Vector3I.Forward))
+		{
+			CreateFaceMesh(_front, blockPosition, block.Texture);
+		}
 
-			if (CheckTransparent(blockPosition + Vector3I.Back))
-			{
-				CreateFaceMesh(_back, blockPosition, block.Texture);
-			}
+		if (CheckTransparent(blockPosition + Vector3I.Back))
+		{
+			CreateFaceMesh(_back, blockPosition, block.Texture);
 		}
 	}
 
 	private void CreateFaceMesh(int[] face, Vector3I blockPosition, Texture2D texture)
 	{
+		_hasFaces = true;
 		var texturePosition = BlockManager.Instance.GetTextureAtlasPosition(texture);
 		var textureAtlasSize = BlockManager.Instance.TextureAtlasSize;
 
@@ -231,19 +326,200 @@ public partial class Chunk : StaticBody3D
 		_surfaceTool.AddTriangleFan(triangle2, uvTriangle2, normals: normals);
 	}
 
+	private void PlaceDecorations()
+	{
+		_decorationCounts.Clear();
+		for (int x = 0; x < dimensions.X; x++)
+		{
+			for (int z = 0; z < dimensions.Z; z++)
+			{
+				var globalBlockPosition = ChunkPosition * new Vector2I(dimensions.X, dimensions.Z) + new Vector2I(x, z);
+				var groundHeight = _surfaceHeights[x, z];
+				var decorations = GetDecorationsForPosition(globalBlockPosition);
+
+				foreach (var deco in decorations)
+				{
+					if (deco == null)
+					{
+						continue;
+					}
+
+					var maxPerChunk = Math.Max(deco.MaxPerChunk, 1);
+					var currentCount = _decorationCounts.TryGetValue(deco, out var count) ? count : 0;
+					if (currentCount >= maxPerChunk)
+					{
+						continue;
+					}
+
+					var noiseX = globalBlockPosition.X * deco.NoiseScale + deco.SeedOffset * 13;
+					var noiseZ = globalBlockPosition.Y * deco.NoiseScale + deco.SeedOffset * 37;
+					var decorationFactor = (DecorationNoise ?? Noise)?.GetNoise2D(noiseX, noiseZ) ?? 0f;
+					var placementChance = (decorationFactor + 1f) / 2f;
+
+					if (placementChance > deco.Chance)
+					{
+						continue;
+					}
+
+					if (!CanPlaceDecoration(x, z, groundHeight, deco))
+					{
+						continue;
+					}
+
+					ApplyDecoration(x, z, groundHeight, deco);
+					_decorationCounts[deco] = _decorationCounts.TryGetValue(deco, out var previousCount) ? previousCount + 1 : 1;
+				}
+			}
+		}
+	}
+
+	private Decoration[] GetDecorationsForPosition(Vector2I globalBlockPosition)
+	{
+		var biome = GetBiomeForGlobalPosition(globalBlockPosition);
+		if (biome == null)
+		{
+			return Array.Empty<Decoration>();
+		}
+
+		if (biome.Decorations == null || biome.Decorations.Length == 0)
+		{
+			if (biome.DecorationBlock != null)
+			{
+				return new Decoration[]
+				{
+					new Decoration
+					{
+						DecorationName = "LegacyDecoration",
+						BlockType = biome.DecorationBlock,
+						Chance = biome.DecorationChance,
+						NoiseScale = 0.12f
+					}
+				};
+			}
+			return Array.Empty<Decoration>();
+		}
+
+		return biome.Decorations;
+	}
+
+	private Biome GetBiomeForGlobalPosition(Vector2I globalBlockPosition)
+	{
+		var biomeNoise = (BiomeNoise ?? Noise)?.GetNoise2D(globalBlockPosition.X * 0.08f, globalBlockPosition.Y * 0.08f) ?? 0f;
+		var biomeIndex = (biomeNoise + 1f) / 2f * (BlockManager.Instance.Biomes?.Length ?? 0);
+		var biomeFloor = Mathf.Clamp(Mathf.FloorToInt(biomeIndex), 0, (BlockManager.Instance.Biomes?.Length ?? 1) - 1);
+		return BlockManager.Instance.Biomes != null && BlockManager.Instance.Biomes.Length > 0 ? BlockManager.Instance.Biomes[biomeFloor] : null;
+	}
+
+	private bool CanPlaceDecoration(int x, int z, int groundHeight, Decoration deco)
+	{
+		if (groundHeight < 0 || groundHeight + deco.Size.Y >= dimensions.Y)
+		{
+			return false;
+		}
+
+		if (groundHeight + 1 >= dimensions.Y || _blocks[x, groundHeight + 1, z] != BlockManager.Instance.Air)
+		{
+			return false;
+		}
+
+		for (int dx = 0; dx < deco.Size.X; dx++)
+		{
+			for (int dz = 0; dz < deco.Size.Z; dz++)
+			{
+				var targetX = x + dx;
+				var targetZ = z + dz;
+				if (targetX >= dimensions.X || targetZ >= dimensions.Z)
+				{
+					return false;
+				}
+
+				for (int dy = 0; dy < deco.Size.Y; dy++)
+				{
+					var targetY = groundHeight + 1 + dy;
+					if (targetY >= dimensions.Y || _blocks[targetX, targetY, targetZ] != BlockManager.Instance.Air)
+					{
+						return false;
+					}
+				}
+			}
+		}
+
+		return true;
+	}
+
+	private void ApplyDecoration(int x, int z, int groundHeight, Decoration deco)
+	{
+		if (deco.SceneTemplate != null)
+		{
+			var globalX = ChunkPosition.X * dimensions.X + x;
+			var globalZ = ChunkPosition.Y * dimensions.Z + z;
+			var instance = deco.SceneTemplate.Instantiate<Node3D>();
+			instance.Name = deco.DecorationName;
+			instance.GlobalPosition = new Vector3(globalX, groundHeight + 1, globalZ);
+			AddChild(instance);
+			_decorationInstances.Add(instance);
+		}
+		else if (deco.BlockType != null)
+		{
+			for (int dx = 0; dx < deco.Size.X; dx++)
+			{
+				for (int dy = 0; dy < deco.Size.Y; dy++)
+				{
+					for (int dz = 0; dz < deco.Size.Z; dz++)
+					{
+						var targetX = x + dx;
+						var targetY = groundHeight + 1 + dy;
+						var targetZ = z + dz;
+						if (targetX < dimensions.X && targetY < dimensions.Y && targetZ < dimensions.Z)
+						{
+							_blocks[targetX, targetY, targetZ] = deco.BlockType;
+						}
+					}
+				}
+			}
+		}
+	}
+
 	private bool CheckTransparent(Vector3I blockPosition)
 	{
-		if (blockPosition.X < 0 || blockPosition.X >= dimensions.X) return true;
-		if (blockPosition.Y < 0 || blockPosition.Y >= dimensions.Y) return true;
-		if (blockPosition.Z < 0 || blockPosition.Z >= dimensions.Z) return true;
+		if (blockPosition.X >= 0 && blockPosition.X < dimensions.X &&
+			blockPosition.Y >= 0 && blockPosition.Y < dimensions.Y &&
+			blockPosition.Z >= 0 && blockPosition.Z < dimensions.Z)
+		{
+			return _blocks[blockPosition.X, blockPosition.Y, blockPosition.Z] == BlockManager.Instance.Air;
+		}
 
-		return _blocks[blockPosition.X, blockPosition.Y, blockPosition.Z] == BlockManager.Instance.Air;
+		if (ChunkManager.Instance == null)
+		{
+			return true;
+		}
+
+		var globalBlockPosition = new Vector3I(
+			ChunkPosition.X * dimensions.X + blockPosition.X,
+			blockPosition.Y,
+			ChunkPosition.Y * dimensions.Z + blockPosition.Z);
+
+		var block = ChunkManager.Instance.GetBlockAtGlobalPosition(globalBlockPosition);
+		return block == BlockManager.Instance.Air;
 	}
 
 	public void SetBlock(Vector3I blockPosition, Block block)
 	{
 		_blocks[blockPosition.X, blockPosition.Y, blockPosition.Z] = block;
-		Update();
+
+		// Maintain an approximate _maxFilledY. If we add a block above current max, grow it.
+		if (block != BlockManager.Instance.Air && blockPosition.Y > _maxFilledY)
+		{
+			_maxFilledY = blockPosition.Y;
+		}
+		else if (block == BlockManager.Instance.Air && blockPosition.Y == _maxFilledY)
+		{
+			// Mark for lazy recalculation on next Update to avoid immediate heavy scans.
+			_needsMaxYRecalc = true;
+		}
+
+		// Defer mesh updates to avoid blocking the caller.
+		CallDeferred(nameof(Update));
 	}
 
 	public Block GetBlock(Vector3I blockPosition)
@@ -255,6 +531,15 @@ public partial class Chunk : StaticBody3D
 			return null;
 		}
 		return _blocks[blockPosition.X, blockPosition.Y, blockPosition.Z];
+	}
+
+	public int GetSurfaceHeight(int x, int z)
+	{
+		if (x < 0 || x >= dimensions.X || z < 0 || z >= dimensions.Z)
+		{
+			return 0;
+		}
+		return _surfaceHeights[x, z];
 	}
 
 } // Outer chunk class braces

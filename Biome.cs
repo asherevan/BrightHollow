@@ -38,6 +38,15 @@ public partial class Biome : Resource
 	[Export]
 	public bool IsWaterBiome { get; set; } = false;
 
+	[Export]
+	public Block DecorationBlock { get; set; }
+
+	[Export]
+	public float DecorationChance { get; set; } = 0.1f;
+
+	[Export]
+	public Decoration[] Decorations { get; set; } = Array.Empty<Decoration>();
+
 	// Multiplier for terrain height in this biome (1.0 = normal, 0.5 = half height, 2.0 = double).
 	[Export]
 	public float HeightMultiplier { get; set; } = 1.0f;
@@ -46,7 +55,10 @@ public partial class Biome : Resource
 	[Export]
 	public float HeightOffset { get; set; } = 0.0f;
 
-	public Block[] Blocks => new Block[] { SurfaceBlock, SubSurfaceBlock, UndergroundBlock, WaterBlock };
+	public Block[] Blocks => new Block[] { SurfaceBlock, SubSurfaceBlock, UndergroundBlock, WaterBlock, DecorationBlock }
+		.Concat(Decorations?.Select(d => d.BlockType) ?? Array.Empty<Block>())
+		.Where(block => block != null)
+		.ToArray();
 
 	// Return the block type to generate at the given height inside this biome.
 	// This method collapses the configured surface/subsurface/underground palette into

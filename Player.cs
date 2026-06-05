@@ -16,6 +16,10 @@ public partial class Player : CharacterBody3D
 	[Export] private float _mouseSensitivity = 0.3f;
 	[Export] private float _movementSpeed = 4.3f;
 	[Export] private float _jumpVelocity = 5f;
+	[Export] private float _groundAcceleration = 45f;
+	[Export] private float _airAcceleration = 22.5f;
+	[Export] private float _groundDeceleration = 15f;
+	[Export] private float _airDeceleration = 4f;
 
 	private float _cameraXRotation;
 
@@ -24,7 +28,8 @@ public partial class Player : CharacterBody3D
 	private float _sprintMultiplier = 1.5f;
 	private float _walkSoundTimer = 0f;
 	private float _walkSoundInterval = 0.35f; // Play walk sound every 0.35 seconds when moving
-	private float _sprintSoundInterval = 0.2f; // Play walk sound every 0.2 seconds when sprinting
+	private float _sprintSoundInterval = 0.25f; // Play walk sound every 0.2 seconds when sprinting
+	private bool _wasOnFloor = true;
 
 	public static Player Instance { get; private set; }
 
@@ -37,6 +42,9 @@ public partial class Player : CharacterBody3D
 		{
 			Camera.Current = true;
 		}
+
+		// Initialize floor state for landing detection
+		_wasOnFloor = IsOnFloor();
 	}
 
 	public override void _Input(InputEvent @event)
@@ -69,12 +77,19 @@ public partial class Player : CharacterBody3D
 
 			if (Input.IsActionJustPressed("Break"))
 			{
-				var blockToBreak = chunk.GetBlock((Vector3I)(intBlockPosition - chunk.GlobalPosition));
+				var localBlockPosition = new Vector3I(
+					intBlockPosition.X - chunk.ChunkPosition.X * Chunk.dimensions.X,
+					intBlockPosition.Y,
+					intBlockPosition.Z - chunk.ChunkPosition.Y * Chunk.dimensions.Z);
+				var blockToBreak = chunk.GetBlock(localBlockPosition);
 				if (blockToBreak != null && blockToBreak != BlockManager.Instance.Air && AudioManager.Instance != null)
 				{
 					AudioManager.Instance.PlayBlockSound(blockToBreak, "break", intBlockPosition + new Vector3(0.5f, 0.5f, 0.5f));
 				}
-				chunk.SetBlock((Vector3I)(intBlockPosition - chunk.GlobalPosition), BlockManager.Instance.Air);
+				if (blockToBreak != BlockManager.Instance.Barrier) // Prevent breaking the bedrock layer.
+				{
+					chunk.SetBlock(localBlockPosition, BlockManager.Instance.Air);
+				}
 			}
 			
 			if (Input.IsActionJustPressed("Place"))
@@ -122,18 +137,42 @@ public partial class Player : CharacterBody3D
 
 		var direction = Vector3.Zero;
 
-		direction += inputDirection.X * Head.GlobalBasis.X;
-
-		direction += inputDirection.Y * -Head.GlobalBasis.Z;
-
 		var isSprinting = Input.IsActionPressed("Sprint");
 		var currentSpeed = isSprinting ? _movementSpeed * _sprintMultiplier : _movementSpeed;
 
-		velocity.X = direction.X * currentSpeed;
-		velocity.Z = direction.Z * currentSpeed;
+		if (inputDirection != Vector2.Zero)
+		{
+			direction += inputDirection.X * Head.GlobalBasis.X;
+			direction += inputDirection.Y * -Head.GlobalBasis.Z;
+			direction = direction.Normalized();
+		}
+
+		var horizontalVelocity = new Vector3(velocity.X, 0, velocity.Z);
+		var targetVelocity = direction == Vector3.Zero ? Vector3.Zero : direction * currentSpeed;
+		var accel = IsOnFloor() ? _groundAcceleration : _airAcceleration;
+
+		horizontalVelocity = horizontalVelocity.MoveToward(targetVelocity, accel * (float)delta);
+
+		if (targetVelocity == Vector3.Zero)
+		{
+			var deceleration = IsOnFloor() ? _groundDeceleration : _airDeceleration;
+			horizontalVelocity = horizontalVelocity.MoveToward(Vector3.Zero, deceleration * (float)delta);
+		}
+
+		velocity.X = horizontalVelocity.X;
+		velocity.Z = horizontalVelocity.Z;
 
 		Velocity = velocity;
 		MoveAndSlide();
+
+		// Detect landing: if we were not on the floor but now are, play immediate walk/land sound
+		if (!_wasOnFloor && IsOnFloor())
+		{
+			PlayWalkSound();
+			_walkSoundTimer = 0f;
+		}
+
+		_wasOnFloor = IsOnFloor();
 
 		// Play walk sound while moving on the ground.
 		if (IsOnFloor() && (Mathf.Abs(velocity.X) > 0.1f || Mathf.Abs(velocity.Z) > 0.1f))
@@ -171,7 +210,11 @@ public partial class Player : CharacterBody3D
 		var blockPosition = result["position"].AsVector3() + Vector3.Down * 0.5f;
 		var intBlockPosition = new Vector3I(Mathf.FloorToInt(blockPosition.X), Mathf.FloorToInt(blockPosition.Y), Mathf.FloorToInt(blockPosition.Z));
 
-		var block = chunk.GetBlock((Vector3I)(intBlockPosition - chunk.GlobalPosition));
+		var localBlockPosition = new Vector3I(
+			intBlockPosition.X - chunk.ChunkPosition.X * Chunk.dimensions.X,
+			intBlockPosition.Y,
+			intBlockPosition.Z - chunk.ChunkPosition.Y * Chunk.dimensions.Z);
+		var block = chunk.GetBlock(localBlockPosition);
 
 		if (block != null && block != BlockManager.Instance.Air && AudioManager.Instance != null)
 		{

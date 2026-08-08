@@ -7,29 +7,36 @@
 [ext_resource type="Texture2D" uid="uid://d27lesvij8q4j" path="res://BlockTextures/stone.png" id="3_mxnmf"]
 [ext_resource type="Texture2D" uid="uid://boh486ox4ivbx" path="res://BlockTextures/dirt.png" id="4_4eo0i"]
 [ext_resource type="AudioStream" uid="uid://bysf5yfhaqle6" path="res://SFX/dirt-break.wav" id="4_wesx8"]
-[ext_resource type="Texture2D" uid="uid://bg7b6p2x4b6ee" path="res://BlockTextures/grass-top.png" id="5_86ljf"]
-[ext_resource type="Texture2D" uid="uid://diwkniltokba4" path="res://BlockTextures/grass.png" id="5_mxnmf"]
+[ext_resource type="Texture2D" uid="uid://diwkniltokba4" path="res://BlockTextures/grass.png" id="6_4vjci"]
 [ext_resource type="AudioStream" uid="uid://en8pis2c0efq" path="res://SFX/grass-walking.wav" id="7_3ppgv"]
-[ext_resource type="Texture2D" uid="uid://clsqdue8vr44" path="res://BlockTextures/default_water.png" id="7_3ywx5"]
+[ext_resource type="Texture2D" uid="uid://bg7b6p2x4b6ee" path="res://BlockTextures/grass-top.png" id="7_b4adj"]
 [ext_resource type="PackedScene" uid="uid://ddprc127xx735" path="res://Player.tscn" id="8_4eo0i"]
+[ext_resource type="AudioStream" uid="uid://xuo8v7dkf6p1" path="res://SFX/stone-walking.wav" id="8_fmksp"]
 [ext_resource type="Script" uid="uid://rt2tof0oiuk1" path="res://Biome.cs" id="8_ofirr"]
 [ext_resource type="Texture2D" uid="uid://cds81paixr4xr" path="res://BlockTextures/sand.png" id="9_d6u53"]
-[ext_resource type="Texture2D" uid="uid://10qm4h1okhcf" path="res://BlockTextures/YOUSHALLNOTPASS.png" id="10_fmksp"]
+[ext_resource type="Texture2D" uid="uid://10qm4h1okhcf" path="res://BlockTextures/YOUSHALLNOTPASS.png" id="10_q2vmi"]
 [ext_resource type="Texture2D" uid="uid://cjtauxphnsgmk" path="res://UI/inventorySlot.png" id="13_sypgb"]
 [ext_resource type="Script" uid="uid://c73iqoxfoojhe" path="res://Hotbar.cs" id="13_viiqw"]
 [ext_resource type="Texture2D" uid="uid://cc536qbe0kkxp" path="res://UI/Items/grass.png" id="14_dn5x0"]
 [ext_resource type="Texture2D" uid="uid://ck4va2c720oen" path="res://UI/Items/dirt.png" id="15_yye10"]
-[ext_resource type="Script" uid="uid://bdi6s0rkxuylb" path="res://sun.gd" id="16_b4adj"]
+[ext_resource type="Script" uid="uid://d1eq860s8uqkx" path="res://DayNightCycle.cs" id="16_b4adj"]
 [ext_resource type="Texture2D" uid="uid://c5f78vd26plsc" path="res://UI/Items/leaves.png" id="16_pd0bf"]
 [ext_resource type="Texture2D" uid="uid://b4sn858f5tc4n" path="res://UI/Items/sand.png" id="17_viiqw"]
 [ext_resource type="Texture2D" uid="uid://kay2ob3e81yp" path="res://UI/Items/stone.png" id="18_105nu"]
+[ext_resource type="Texture2D" uid="uid://u2v8xii0lh28" path="res://UI/empty-heart.png" id="19_lwa2w"]
 [ext_resource type="Texture2D" uid="uid://bwdesk3sauejh" path="res://UI/Items/wood.png" id="19_s0cgv"]
+[ext_resource type="Texture2D" uid="uid://uodljxxpwii0" path="res://UI/broken-heart.png" id="20_hkpnj"]
 [ext_resource type="Texture2D" uid="uid://gwnduf5cv84f" path="res://UI/inventorySelect.png" id="20_pd0bf"]
 [ext_resource type="Script" uid="uid://c7x2u2q0ffkbk" path="res://AudioManager.cs" id="21_audiomanager"]
-[ext_resource type="Texture2D" uid="uid://mkhblegn00cl" path="res://Images/overlay.png" id="26_4vjci"]
-[ext_resource type="Texture2D" uid="uid://dxym5fbhdqdt0" path="res://Images/header.png" id="27_b4adj"]
+[ext_resource type="Texture2D" uid="uid://cs3epw33wmsud" path="res://UI/crosshairs2.png" id="27_fmksp"]
+[ext_resource type="Script" uid="uid://bms4odm1vrude" path="res://PauseMenu.cs" id="28_b4adj"]
+[ext_resource type="Texture2D" uid="uid://blb8nnajjif28" path="res://UI/full-heart.png" id="28_fmksp"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_mxnmf"]
+sky_top_color = Color(0.2901961, 0.56078434, 0.9411765, 1)
+sky_horizon_color = Color(0.6313726, 0.7764706, 1, 1)
+ground_bottom_color = Color(0.07552645, 0.08402497, 0.07126836, 1)
+ground_horizon_color = Color(0.019607844, 0.019607844, 0.03137255, 1)
 
 [sub_resource type="Sky" id="Sky_4eo0i"]
 sky_material = SubResource("ProceduralSkyMaterial_mxnmf")
@@ -37,71 +44,43 @@ sky_material = SubResource("ProceduralSkyMaterial_mxnmf")
 [sub_resource type="Environment" id="Environment_86ljf"]
 background_mode = 2
 sky = SubResource("Sky_4eo0i")
-ambient_light_source = 3
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.9021923, 0.91728795, 1)
+ambient_light_energy = 0.05
 glow_enabled = true
 volumetric_fog_density = 0.01
 volumetric_fog_sky_affect = 0.505
 
-[sub_resource type="Resource" id="Resource_3ywx5"]
+[sub_resource type="Resource" id="Resource_4vjci"]
 script = ExtResource("2_m3clv")
+Id = "0"
 metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
 
-[sub_resource type="Resource" id="Resource_ofirr"]
+[sub_resource type="Resource" id="Resource_b4adj"]
 script = ExtResource("2_m3clv")
+Id = "3"
 Texture = ExtResource("3_mxnmf")
-BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("4_wesx8")
-PlaceSound = ExtResource("4_wesx8")
+BreakSound = ExtResource("8_fmksp")
+BreakingSound = ExtResource("8_fmksp")
+WalkSound = ExtResource("8_fmksp")
+PlaceSound = ExtResource("8_fmksp")
 metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
 
-[sub_resource type="Resource" id="Resource_d6u53"]
+[sub_resource type="Resource" id="Resource_fmksp"]
 script = ExtResource("2_m3clv")
+Id = "1"
 Texture = ExtResource("4_4eo0i")
 BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("7_3ppgv")
 WalkSound = ExtResource("7_3ppgv")
-metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
-
-[sub_resource type="Resource" id="Resource_sypgb"]
-script = ExtResource("2_m3clv")
-Texture = ExtResource("5_mxnmf")
-TopTexture = ExtResource("5_86ljf")
-BottomTexture = ExtResource("4_4eo0i")
-BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("7_3ppgv")
-PlaceSound = ExtResource("4_wesx8")
-metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
-
-[sub_resource type="Resource" id="Resource_dn5x0"]
-script = ExtResource("2_m3clv")
-Texture = ExtResource("7_3ywx5")
-TopTexture = ExtResource("7_3ywx5")
-BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("4_wesx8")
 PlaceSound = ExtResource("4_wesx8")
 metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
 
 [sub_resource type="Resource" id="Resource_q2vmi"]
 script = ExtResource("2_m3clv")
-Texture = ExtResource("10_fmksp")
-metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
-
-[sub_resource type="Resource" id="Resource_esphl"]
-script = ExtResource("2_m3clv")
-Texture = ExtResource("4_4eo0i")
-BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("7_3ppgv")
-PlaceSound = ExtResource("4_wesx8")
-metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
-
-[sub_resource type="Resource" id="Resource_5qkpu"]
-script = ExtResource("2_m3clv")
-Texture = ExtResource("5_mxnmf")
-TopTexture = ExtResource("5_86ljf")
+Id = "2"
+Texture = ExtResource("6_4vjci")
+TopTexture = ExtResource("7_b4adj")
 BottomTexture = ExtResource("4_4eo0i")
 BreakSound = ExtResource("4_wesx8")
 BreakingSound = ExtResource("7_3ppgv")
@@ -109,75 +88,45 @@ WalkSound = ExtResource("7_3ppgv")
 PlaceSound = ExtResource("4_wesx8")
 metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
 
-[sub_resource type="Resource" id="Resource_dcckh"]
+[sub_resource type="Resource" id="Resource_lwa2w"]
 script = ExtResource("2_m3clv")
-Texture = ExtResource("3_mxnmf")
-BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("4_wesx8")
+Id = "5"
 metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
 
-[sub_resource type="Resource" id="Resource_jftiw"]
+[sub_resource type="Resource" id="Resource_hkpnj"]
 script = ExtResource("2_m3clv")
-Texture = ExtResource("7_3ywx5")
-TopTexture = ExtResource("7_3ywx5")
+Id = "4"
+Texture = ExtResource("9_d6u53")
 BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("4_wesx8")
+BreakingSound = ExtResource("7_3ppgv")
+WalkSound = ExtResource("7_3ppgv")
 PlaceSound = ExtResource("4_wesx8")
+metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
+
+[sub_resource type="Resource" id="Resource_yr3df"]
+script = ExtResource("2_m3clv")
+Id = "9999"
+Texture = ExtResource("10_q2vmi")
 metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
 
 [sub_resource type="Resource" id="Resource_yye10"]
 script = ExtResource("8_ofirr")
 BiomeName = "Grassy Plains"
-SurfaceBlock = SubResource("Resource_5qkpu")
-SubSurfaceBlock = SubResource("Resource_esphl")
-UndergroundBlock = SubResource("Resource_dcckh")
-WaterBlock = SubResource("Resource_jftiw")
+SurfaceBlock = SubResource("Resource_q2vmi")
+SubSurfaceBlock = SubResource("Resource_fmksp")
+UndergroundBlock = SubResource("Resource_b4adj")
+WaterBlock = SubResource("Resource_lwa2w")
 HeightMultiplier = 0.1
 HeightOffset = 128.0
 metadata/_custom_type_script = "uid://rt2tof0oiuk1"
 
-[sub_resource type="Resource" id="Resource_pd0bf"]
-script = ExtResource("2_m3clv")
-Texture = ExtResource("9_d6u53")
-BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("7_3ppgv")
-metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
-
-[sub_resource type="Resource" id="Resource_viiqw"]
-script = ExtResource("2_m3clv")
-Texture = ExtResource("9_d6u53")
-BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("7_3ppgv")
-metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
-
-[sub_resource type="Resource" id="Resource_105nu"]
-script = ExtResource("2_m3clv")
-Texture = ExtResource("3_mxnmf")
-BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("4_wesx8")
-metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
-
-[sub_resource type="Resource" id="Resource_s0cgv"]
-script = ExtResource("2_m3clv")
-Texture = ExtResource("7_3ywx5")
-BreakSound = ExtResource("4_wesx8")
-BreakingSound = ExtResource("4_wesx8")
-WalkSound = ExtResource("4_wesx8")
-metadata/_custom_type_script = "uid://bx2gvpki8y6r1"
-
 [sub_resource type="Resource" id="Resource_3ppgv"]
 script = ExtResource("8_ofirr")
 BiomeName = "Desert"
-SurfaceBlock = SubResource("Resource_viiqw")
-SubSurfaceBlock = SubResource("Resource_pd0bf")
-UndergroundBlock = SubResource("Resource_105nu")
-WaterBlock = SubResource("Resource_s0cgv")
-SubSurfaceDepth = 10
+SurfaceBlock = SubResource("Resource_hkpnj")
+SubSurfaceBlock = SubResource("Resource_hkpnj")
+UndergroundBlock = SubResource("Resource_b4adj")
+SubSurfaceDepth = 7
 HeightMultiplier = 0.01
 HeightOffset = 128.0
 metadata/_custom_type_script = "uid://rt2tof0oiuk1"
@@ -189,12 +138,13 @@ environment = SubResource("Environment_86ljf")
 
 [node name="BlockManager" type="Node" parent="." unique_id=1562956688]
 script = ExtResource("1_t7iv1")
-Air = SubResource("Resource_3ywx5")
-Stone = SubResource("Resource_ofirr")
-Dirt = SubResource("Resource_d6u53")
-Grass = SubResource("Resource_sypgb")
-Water = SubResource("Resource_dn5x0")
-Barrier = SubResource("Resource_q2vmi")
+Air = SubResource("Resource_4vjci")
+Stone = SubResource("Resource_b4adj")
+Dirt = SubResource("Resource_fmksp")
+Grass = SubResource("Resource_q2vmi")
+Water = SubResource("Resource_lwa2w")
+Sand = SubResource("Resource_hkpnj")
+Barrier = SubResource("Resource_yr3df")
 Biomes = [SubResource("Resource_yye10"), SubResource("Resource_3ppgv")]
 TerrainVariability = 0.5
 
@@ -207,20 +157,27 @@ script = ExtResource("1_86ljf")
 ChunkScene = ExtResource("1_bexhn")
 CaveSize = 0.275
 CaveFrequency = 0.01
+CaveDeepBias = 0.2
 CaveEntranceMaxDepth = 0
 CaveVerticalScale = 1.25
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1020652432]
-transform = Transform3D(0.46081528, -0.2357292, -0.8556174, 0.88722795, 0.14605623, 0.43760043, 0.021813056, -0.9607806, 0.27645048, 0, 655.832, 0)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 655.832, 0)
 shadow_enabled = true
+shadow_blur = 0.75
 script = ExtResource("16_b4adj")
 
-[node name="Player" parent="." unique_id=508202163 instance=ExtResource("8_4eo0i")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 268.82523, 0)
-_groundAcceleration = 30.0
-_airAcceleration = 15.0
-_groundDeceleration = 7.0
+[node name="Player" parent="." unique_id=508202163 node_paths=PackedStringArray("HeartsContainer") instance=ExtResource("8_4eo0i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 512, 0)
+_groundAcceleration = 20.0
+_airAcceleration = 10.0
+_groundDeceleration = 5.0
 _airDeceleration = 2.0
+_safeFallSpeed = 10.0
+FullHeartTexture = ExtResource("28_fmksp")
+EmptyHeartTexture = ExtResource("19_lwa2w")
+HalfHeartTexture = ExtResource("20_hkpnj")
+HeartsContainer = NodePath("../Overlay/HBoxContainer2")
 
 [node name="Overlay" type="CanvasLayer" parent="." unique_id=653800317]
 
@@ -409,29 +366,127 @@ expand_mode = 1
 [node name="Selector" type="TextureRect" parent="Overlay/Hotbar" unique_id=1559994667]
 custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
+size_flags_horizontal = 0
 texture = ExtResource("20_pd0bf")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1089472008]
-visible = false
-
-[node name="Overlay2" type="Sprite2D" parent="CanvasLayer" unique_id=405590827]
-position = Vector2(586, 356)
-texture = ExtResource("26_4vjci")
-
-[node name="HBoxContainer" type="HBoxContainer" parent="CanvasLayer" unique_id=551266166]
-anchors_preset = 5
+[node name="VBoxContainer" type="VBoxContainer" parent="Overlay" unique_id=822708260]
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
+anchor_bottom = 0.5
 offset_left = -20.0
+offset_top = -20.0
 offset_right = 20.0
-offset_bottom = 40.0
+offset_bottom = 20.0
 grow_horizontal = 2
+grow_vertical = 2
 alignment = 1
 
-[node name="Header" type="Sprite2D" parent="CanvasLayer/HBoxContainer" unique_id=1967463799]
-position = Vector2(23, 97)
-scale = Vector2(4.5, 5.457)
-texture = ExtResource("27_b4adj")
-region_rect = Rect2(-28, -10, 264, 27)
+[node name="Crosshairs" type="Sprite2D" parent="Overlay/VBoxContainer" unique_id=611480187]
+scale = Vector2(2, 2)
+texture = ExtResource("27_fmksp")
+offset = Vector2(10, 10)
+
+[node name="HBoxContainer2" type="HBoxContainer" parent="Overlay" unique_id=196026396]
+layout_direction = 2
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -114.0
+offset_right = -24.0
+offset_bottom = -90.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="TextureRect" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=1501685710]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="TextureRect2" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=819544483]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="TextureRect3" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=1403084419]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="TextureRect4" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=1572923970]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="TextureRect5" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=213059242]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="TextureRect6" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=698978037]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="TextureRect7" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=2118469176]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="TextureRect8" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=2127621514]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="TextureRect9" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=1704439999]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="TextureRect10" type="TextureRect" parent="Overlay/HBoxContainer2" unique_id=1143441064]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("28_fmksp")
+
+[node name="PauseMenuCanvas" type="CanvasLayer" parent="." unique_id=886942645]
+unique_name_in_owner = true
+process_mode = 3
+visible = false
+script = ExtResource("28_b4adj")
+
+[node name="ColorRect" type="ColorRect" parent="PauseMenuCanvas" unique_id=2004122630]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0, 0, 0, 0.5019608)
+
+[node name="CenterContainer" type="CenterContainer" parent="PauseMenuCanvas" unique_id=904086870]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PauseMenuCanvas/CenterContainer" unique_id=700430254]
+custom_minimum_size = Vector2(512, 0)
+layout_mode = 2
+
+[node name="ResumeButton" type="Button" parent="PauseMenuCanvas/CenterContainer/VBoxContainer" unique_id=200692720]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Resume Game"
+
+[node name="MainMenuButton" type="Button" parent="PauseMenuCanvas/CenterContainer/VBoxContainer" unique_id=1281966407]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Main Menu"

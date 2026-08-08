@@ -1,0 +1,4 @@
+# Created using Meshport (https://github.com/random-geek/meshport).
+
+newmtl portal.png
+map_Kd ../../BlockTextures/portal.png

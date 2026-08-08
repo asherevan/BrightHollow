@@ -1,0 +1,29 @@
+{
+  "blocks": [
+    {
+      "id": 0,
+      "name": "Air",
+      "texture": "BlockTextures/default_water.png"
+    },
+    {
+      "id": 1,
+      "name": "Dirt",
+      "texture": "BlockTextures/dirt.png"
+    },
+    {
+      "id": 2,
+      "name": "Grass",
+      "texture": "BlockTextures/grass.png"
+    },
+    {
+      "id": 3,
+      "name": "Stone",
+      "texture": "BlockTextures/stone.png"
+    },
+    {
+      "id": 4,
+      "name": "Sand",
+      "texture": "BlockTextures/sand.png"
+    }
+  ]
+}

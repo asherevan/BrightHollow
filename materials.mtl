@@ -1,0 +1,13 @@
+# Created using Meshport (https://github.com/random-geek/meshport).
+
+newmtl dirt.png^grass.png
+map_Kd ./BlockTextures/grass.png
+
+newmtl dirt.png
+map_Kd ./BlockTextures/dirt.png
+
+newmtl grass-top.png
+map_Kd ./BlockTextures/grass-top.png
+
+newmtl stone.png
+map_Kd ./BlockTextures/stone.png

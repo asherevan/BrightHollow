@@ -3,8 +3,11 @@
 [ext_resource type="Script" uid="uid://ckmnyc47qouk2" path="res://Player.cs" id="1_xhfnw"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_0rwas"]
-height = 1.95
-radius = 0.45
+height = 1.9
+radius = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_kne1u"]
+size = Vector3(0.45, 0.45, 0.45)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xhfnw"]
 transparency = 1
@@ -15,8 +18,16 @@ albedo_texture_force_srgb = true
 material = SubResource("StandardMaterial3D_xhfnw")
 size = Vector3(1.005, 1.005, 1.005)
 
+[sub_resource type="BoxMesh" id="BoxMesh_xhfnw"]
+size = Vector3(0.5, 0.8, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_e80uo"]
+size = Vector3(0.25, 0.7, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cxr5p"]
+size = Vector3(0.25, 0.7, 0.3)
+
 [node name="Player" type="CharacterBody3D" unique_id=508202163 node_paths=PackedStringArray("Head", "Camera", "RayCast", "BlockHighlight")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5589.605, 0)
 velocity = Vector3(0, -330.90817, 0)
 script = ExtResource("1_xhfnw")
 Head = NodePath("Head")
@@ -31,10 +42,30 @@ shape = SubResource("CylinderShape3D_0rwas")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7230354, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Head" unique_id=140424862]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.25)
 
 [node name="RayCast3D" type="RayCast3D" parent="Head/Camera3D" unique_id=2019031377]
 target_position = Vector3(0, 0, -5)
 
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Head" unique_id=197906539]
+visible = false
+mesh = SubResource("BoxMesh_kne1u")
+
 [node name="BlockHighlight" type="MeshInstance3D" parent="." unique_id=362309711]
 visible = false
 mesh = SubResource("BoxMesh_kpjcp")
+
+[node name="LowerBodyVisuals" type="Node3D" parent="." unique_id=1515088393]
+visible = false
+
+[node name="TorsoMesh" type="MeshInstance3D" parent="LowerBodyVisuals" unique_id=2056903087]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("BoxMesh_xhfnw")
+
+[node name="LeftLegMesh" type="MeshInstance3D" parent="LowerBodyVisuals" unique_id=1314758626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.125, -0.65, 0)
+mesh = SubResource("BoxMesh_e80uo")
+
+[node name="RightLegMesh" type="MeshInstance3D" parent="LowerBodyVisuals" unique_id=691199629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.125, -0.65, 0)
+mesh = SubResource("BoxMesh_cxr5p")

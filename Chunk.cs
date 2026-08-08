@@ -56,7 +56,7 @@ public partial class Chunk : StaticBody3D
 	
 	private Block[,,]  _blocks = new Block[dimensions.X, dimensions.Y, dimensions.Z];
 
-	private int[,] _surfaceHeights = new int[dimensions.X, dimensions.Z];
+	public int[,] _surfaceHeights = new int[dimensions.X, dimensions.Z];
 
 	private int _maxFilledY = 0;
 	private bool _hasFaces = false;
@@ -137,7 +137,7 @@ public partial class Chunk : StaticBody3D
 					}
 					else if (y == 0)
 					{
-						block = BlockManager.Instance.Barrier; // Bedrock layer to prevent falling out of the world.
+						block = BlockManager.Instance.Barrier; // Barrier layer to prevent falling out of the world.
 					}
 					else
 					{
@@ -237,6 +237,19 @@ public partial class Chunk : StaticBody3D
 					CreateBlockMesh(new Vector3I(x, y, z));
 				}
 			}
+		}
+
+		// Safely clear out old unmanaged graphics memory before assigning the new one
+		if (MeshInstance.Mesh != null)
+		{
+			MeshInstance.Mesh.Dispose();
+			MeshInstance.Mesh = null;
+		}
+	
+		if (CollisionShape.Shape != null)
+		{
+			CollisionShape.Shape.Dispose();
+			CollisionShape.Shape = null;
 		}
 
 		if (!_hasFaces)

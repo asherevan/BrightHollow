@@ -112,6 +112,8 @@ public partial class ChunkManager : Node
 		CaveNoise = CreateCaveNoise(_computedSeed + 3000, caveFrequency);
 		DecorationNoise = CreateNoise(_computedSeed + 4000, 0.12f);
 		StructureNoise = CreateNoise(_computedSeed + 5000, 0.02f);
+
+		GD.Seed((ulong)_computedSeed);
 	}
 
 	private FastNoiseLite CreateNoise(int seed, float frequency)
@@ -247,6 +249,15 @@ public partial class ChunkManager : Node
 
 				if (newChunkX != chunkX || newChunkZ != chunkZ)
 				{
+					if (_structureInstances.TryGetValue(chunkPosition, out var oldStructure))
+    				{
+    				    if (IsInstanceValid(oldStructure))
+    				    {
+    				        oldStructure.CallDeferred(Node.MethodName.QueueFree);
+    				    }
+    				    _structureInstances.Remove(chunkPosition);
+    				}
+					
 					lock(_positionToChunk)
 					{
 						if (_positionToChunk.ContainsKey(chunkPosition))
@@ -268,5 +279,14 @@ public partial class ChunkManager : Node
 
 			Thread.Sleep(100);
 		}
+	}
+
+	public int GetBlockHeightAtPosition(Vector3I position)
+	{
+		Vector2I pos = new Vector2I(position.X, position.Y);
+		Chunk chunk = _positionToChunk[pos];
+		int height = chunk._surfaceHeights[pos.X, pos.Y];
+
+		return height;
 	}
 }

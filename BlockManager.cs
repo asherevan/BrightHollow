@@ -23,6 +23,9 @@ public partial class BlockManager : Node
 	public Block Water { get; set; }
 
 	[Export]
+	public Block Sand { get; set; }
+
+	[Export]
 	public Block Barrier { get; set; }
 
 	// Configure biome resources in the editor to drive terrain variation.
@@ -52,7 +55,7 @@ public partial class BlockManager : Node
 	{
 		Instance = this;
 
-		var blockTextures = new Block[] { Air, Stone, Dirt, Grass, Water, Barrier }
+		var blockTextures = new Block[] { Air, Stone, Dirt, Grass, Water, Sand, Barrier }
 			.Concat(Biomes?.SelectMany(biome => biome.Blocks) ?? Array.Empty<Block>())
 			.Where(block => block is not null)
 			.SelectMany(block => block.Textures)

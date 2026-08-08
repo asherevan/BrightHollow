@@ -12,7 +12,7 @@ config_version=5
 
 config/name="BrightHollow"
 config/version="0.0.1"
-run/main_scene="uid://by5vadnvv5ttg"
+run/main_scene="uid://cy8uobskt3pq2"
 config/features=PackedStringArray("4.6", "C#", "Forward Plus")
 boot_splash/bg_color=Color(0.003921569, 0.105882354, 0.19607843, 1)
 boot_splash/image="uid://ctuyv41o52edu"
@@ -140,4 +140,5 @@ Sprint={
 
 [rendering]
 
+textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"

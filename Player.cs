@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Threading.Tasks;
 
 [Tool]
 
@@ -30,6 +31,34 @@ public partial class Player : CharacterBody3D
 	private float _walkSoundInterval = 0.35f; // Play walk sound every 0.35 seconds when moving
 	private float _sprintSoundInterval = 0.25f; // Play walk sound every 0.2 seconds when sprinting
 	private bool _wasOnFloor = true;
+	private bool _jumpHeld;
+
+	private int Health = 20;
+
+	private bool _isSpawning = true;
+
+	[Export] int MaxHealth = 20;
+
+	[ExportGroup("Fall Damage")]
+	[Export] private float _safeFallSpeed = 12f;      // Maximum speed you can fall without taking damage (blocks/sec)
+	[Export] private float _damageVelocityRatio = 2f; // How much damage is taken per unit of speed over the safe limit
+
+	[ExportGroup("Health UI")]
+	[Export] public Texture2D FullHeartTexture { get; set; }
+	[Export] public Texture2D EmptyHeartTexture { get; set; }
+
+	[Export] public Texture2D HalfHeartTexture { get; set; }
+	
+	// Direct path hookup to the container containing your 10 TextureRects
+	[Export] public HBoxContainer HeartsContainer { get; set; }
+
+	// A list to store the 10 TextureRect node links for blazing-fast access
+	private Godot.Collections.Array<TextureRect> _heartRects = new Godot.Collections.Array<TextureRect>();
+
+
+	private float _previousVerticalVelocity = 0f;
+	
+	private CanvasLayer _pauseMenu;
 
 	public static Player Instance { get; private set; }
 
@@ -45,6 +74,29 @@ public partial class Player : CharacterBody3D
 
 		// Initialize floor state for landing detection
 		_wasOnFloor = IsOnFloor();
+		
+		_pauseMenu = GetNode<CanvasLayer>("%PauseMenuCanvas");
+
+		if (HeartsContainer != null)
+		{
+			// Read all children from the HBoxContainer and save them if they are TextureRects
+			foreach (Node child in HeartsContainer.GetChildren())
+			{
+				if (child is TextureRect rect)
+				{
+					_heartRects.Add(rect);
+				}
+			}
+		}
+		else
+		{
+			GD.PrintErr("[PlayerUI] HeartsContainer is not assigned in the Inspector!");
+		}
+
+		// Update to initial health (20) on game startup
+		SetHealth(Health);
+
+		SetSpawningFalse();
 	}
 
 	public override void _Input(InputEvent @event)
@@ -61,6 +113,14 @@ public partial class Player : CharacterBody3D
 				Camera.RotateX(Mathf.DegToRad(-deltaX));
 				_cameraXRotation += deltaX;
 			}
+		}
+		else if (@event.IsPressed() && @event.IsAction("Jump"))
+		{
+			_jumpHeld = Input.IsActionPressed("Jump");
+		}
+		else if (@event.IsReleased() && @event.IsAction("Jump"))
+		{
+			_jumpHeld = false;
 		}
 	}
 
@@ -94,7 +154,13 @@ public partial class Player : CharacterBody3D
 			
 			if (Input.IsActionJustPressed("Place"))
 			{
+				Vector3 playerPosition = new Vector3(Mathf.FloorToInt(this.GlobalPosition.X), Mathf.FloorToInt(this.GlobalPosition.Y), Mathf.FloorToInt(this.GlobalPosition.Z));
 				var placePosition = (Vector3I)(intBlockPosition + RayCast.GetCollisionNormal());
+
+				if (playerPosition == placePosition || playerPosition == placePosition + new Vector3(0, -1, 0))
+				{
+					return; // Prevent placing a block in the same position as the player.
+				}
 				ChunkManager.Instance.SetBlock(placePosition, BlockManager.Instance.Stone);
 				if (BlockManager.Instance.Stone != null && AudioManager.Instance != null)
 				{
@@ -105,17 +171,6 @@ public partial class Player : CharacterBody3D
 		else
 		{
 			BlockHighlight.Visible = false;
-		}
-		if (Input.IsActionJustPressed("Escape"))
-		{
-			if (Input.MouseMode == Input.MouseModeEnum.Captured)
-			{
-				Input.MouseMode = Input.MouseModeEnum.Visible;
-			}
-			else
-			{
-				Input.MouseMode = Input.MouseModeEnum.Captured;
-			}
 		}
 	}
 
@@ -128,10 +183,13 @@ public partial class Player : CharacterBody3D
 			velocity.Y -= _gravity * (float)delta;
 		}
 
-		if (Input.IsActionJustPressed("Jump") && IsOnFloor())
+		if (_jumpHeld && IsOnFloor())
 		{
 			velocity.Y = _jumpVelocity;
+			_jumpHeld = false;
 		}
+
+		_previousVerticalVelocity = velocity.Y;
 
 		var inputDirection = Input.GetVector("Left", "Right", "Back", "Forward").Normalized();
 
@@ -168,8 +226,10 @@ public partial class Player : CharacterBody3D
 		// Detect landing: if we were not on the floor but now are, play immediate walk/land sound
 		if (!_wasOnFloor && IsOnFloor())
 		{
+			CheckFallDamage();
 			PlayWalkSound();
 			_walkSoundTimer = 0f;
+			//if (_isSpawning) GetTree().CreateTimer(1.0f).Timeout += SetSpawningFalse; // Delay it slightly because otherwise it respawns you forever.
 		}
 
 		_wasOnFloor = IsOnFloor();
@@ -220,5 +280,83 @@ public partial class Player : CharacterBody3D
 		{
 			AudioManager.Instance.PlayBlockSound(block, "walk", GlobalPosition);
 		}
+	}
+
+	private void CheckFallDamage()
+	{
+		if (_isSpawning) return; // So that the player is not damaged when the game loads and it drops them from the build height
+
+		float fallSpeed = Mathf.Abs(_previousVerticalVelocity);
+
+		if (fallSpeed > _safeFallSpeed)
+		{
+			float excessSpeed = fallSpeed - _safeFallSpeed;
+
+			int damageToTake = Mathf.FloorToInt(excessSpeed * _damageVelocityRatio);
+
+			if (damageToTake > 0)
+			{
+				TakeDamage(damageToTake);
+			}
+		}
+	}
+
+	public void TakeDamage(int ammount)
+	{
+		SetHealth(Health - ammount);
+
+		if (Health <= 0) {
+			SetHealth(20);
+			_isSpawning = true;
+
+			Velocity = Vector3.Zero;
+			_previousVerticalVelocity = 0f;
+
+			// 3. Teleport the player safely
+			GlobalPosition = new Vector3(0, 512, 0);
+
+			// 4. Force Godot's physics solver to clear its internal history cache
+			// This prevents MoveAndSlide() from conflicting with the manual position change.
+			ResetPhysicsInterpolation();
+
+			SetSpawningFalse();
+		}
+	}
+
+	public void SetHealth(int health)
+	{
+		// Clamp health to make sure it doesn't fall below zero or go above twenty max points
+		Health = Mathf.Clamp(health, 0, 20);
+
+		// If the Ready array cache hasn't loaded yet, escape early to prevent errors
+		if (_heartRects.Count == 0) return;
+
+		for (int i = 0; i < _heartRects.Count; i++)
+		{
+			// Each heart slot handles 2 HP points:
+			// Slot 0 checks for 2 HP, Slot 1 checks for 4 HP, Slot 2 checks for 6 HP...
+			int heartValueThreshold = (i + 1) * 2;
+
+			if (Health >= heartValueThreshold)
+			{
+				// Player health meets or exceeds this container's threshold -> Full Heart
+				_heartRects[i].Texture = FullHeartTexture;
+			}
+			else if (Health == heartValueThreshold - 1)
+			{
+				_heartRects[i].Texture = HalfHeartTexture;
+			}
+			else
+			{
+				// Player health is below this container's threshold value -> Empty Heart
+				_heartRects[i].Texture = EmptyHeartTexture;
+			}
+		}
+	}
+	private async void SetSpawningFalse()
+	{
+		await Task.Delay(15000);
+
+		_isSpawning = false;
 	}
 }

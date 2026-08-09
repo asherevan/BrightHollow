@@ -5,7 +5,7 @@ public partial class VoxelUnblur : MeshInstance3D
 {
 	public override void _Ready()
 	{
-		// 1. Find out how many block materials this Luanti object has
+		// 1. Find out how many block materials this object has
 		int surfaceCount = GetSurfaceOverrideMaterialCount();
 
 		for (int i = 0; i < surfaceCount; i++)

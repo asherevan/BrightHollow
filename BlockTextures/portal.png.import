@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kerqfgc0ucbv"
-path.s3tc="res://.godot/imported/portal.png-21199899843088b51dba01c45653059b.s3tc.ctex"
+path="res://.godot/imported/portal.png-21199899843088b51dba01c45653059b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://BlockTextures/portal.png"
-dest_files=["res://.godot/imported/portal.png-21199899843088b51dba01c45653059b.s3tc.ctex"]
+dest_files=["res://.godot/imported/portal.png-21199899843088b51dba01c45653059b.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

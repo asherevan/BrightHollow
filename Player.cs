@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 
 public partial class Player : CharacterBody3D
 {
+	private ShaderMaterial _warpMaterial;
+
 	[Export] public Node3D Head { get; set; }
 
 	[Export] public Camera3D Camera { get; set; }
@@ -21,6 +23,8 @@ public partial class Player : CharacterBody3D
 	[Export] private float _airAcceleration = 22.5f;
 	[Export] private float _groundDeceleration = 15f;
 	[Export] private float _airDeceleration = 4f;
+
+	[Export] private bool _isInLobby = false;
 
 	private float _cameraXRotation;
 
@@ -62,7 +66,7 @@ public partial class Player : CharacterBody3D
 
 	public static Player Instance { get; private set; }
 
-	public override void _Ready()
+	public override async void _Ready()
 	{
 		Instance = this;
 
@@ -75,7 +79,11 @@ public partial class Player : CharacterBody3D
 		// Initialize floor state for landing detection
 		_wasOnFloor = IsOnFloor();
 		
-		_pauseMenu = GetNode<CanvasLayer>("%PauseMenuCanvas");
+		_pauseMenu = null;
+		if (HasNode("%PauseMenuCanvas"))
+		{
+			_pauseMenu = GetNode<CanvasLayer>("%PauseMenuCanvas");
+		}
 
 		if (HeartsContainer != null)
 		{
@@ -90,13 +98,22 @@ public partial class Player : CharacterBody3D
 		}
 		else
 		{
-			GD.PrintErr("[PlayerUI] HeartsContainer is not assigned in the Inspector!");
+			if (!_isInLobby)
+			{
+				GD.PrintErr("[PlayerUI] HeartsContainer is not assigned in the Inspector!");
+			}
 		}
+
+		// Cache the shader material reference safely on start up
+		var colorrect = GetNode<ColorRect>("TransitionLayer/ColorRect");
+		_warpMaterial = colorrect.Material as ShaderMaterial;
 
 		// Update to initial health (20) on game startup
 		SetHealth(Health);
 
 		SetSpawningFalse();
+
+		await ClearWarpSequence();
 	}
 
 	public override void _Input(InputEvent @event)
@@ -126,6 +143,20 @@ public partial class Player : CharacterBody3D
 
 	public override void _Process(double delta)
 	{
+		if (_isInLobby)
+		{
+			if (BlockHighlight != null)
+			{
+				BlockHighlight.Visible = false;
+			}
+			return;
+		}
+
+		if (RayCast == null || BlockHighlight == null)
+		{
+			return;
+		}
+
 		if (RayCast.IsColliding() && RayCast.GetCollider() is Chunk chunk)
 		{
 			BlockHighlight.Visible = true;
@@ -253,6 +284,11 @@ public partial class Player : CharacterBody3D
 
 	private void PlayWalkSound()
 	{
+		if (_isInLobby)
+		{
+			return;
+		}
+
 		var spaceState = GetWorld3D().DirectSpaceState;
 		var query = PhysicsRayQueryParameters3D.Create(GlobalPosition, GlobalPosition + Vector3.Down * 2f);
 		var result = spaceState.IntersectRay(query);
@@ -262,7 +298,8 @@ public partial class Player : CharacterBody3D
 			return;
 		}
 
-		if (result["collider"].As<Chunk>() is not Chunk chunk)
+		var collider = result["collider"].As<GodotObject>();
+		if (collider is not Chunk chunk)
 		{
 			return;
 		}
@@ -358,5 +395,43 @@ public partial class Player : CharacterBody3D
 		await Task.Delay(15000);
 
 		_isSpawning = false;
+	}
+
+	public async Task TriggerWarpSequence()
+	{
+		// Disable normal player movement inputs here so they stop running
+		// Input.MouseMode = Input.MouseModeEnum.Visible; // Optionally unlock mouse
+
+		// Use a Godot Tween to animate the warp_intensity from 0.0 to 1.0 over 3 seconds
+		Tween tween = CreateTween();
+		tween.TweenProperty(_warpMaterial, "shader_parameter/warp_intensity", 1.0f, 3.0f)
+			 .SetTrans(Tween.TransitionType.Expo)
+			 .SetEase(Tween.EaseType.In);
+
+		// Wait for the visual stretching animation to finish playing completely
+		await ToSignal(tween, "finished");
+	}
+	
+	public async Task ClearWarpSequence()
+	{
+		// 1. Force the screen to remain completely black initially while chunks generate
+		if (_warpMaterial != null)
+		{
+			_warpMaterial.SetShaderParameter("shader_parameter/warp_intensity", 5.0f);
+		}
+
+		// 2. Introduce a quick 0.5 second safety delay to let the engine render the baseline ground mesh
+		await Task.Delay(500);
+
+		// 3. Smoothly run the tween backwards from 1.0 down to 0.0 to fade vision back in
+		if (_warpMaterial != null)
+		{
+			Tween tween = CreateTween();
+			tween.TweenProperty(_warpMaterial, "shader_parameter/warp_intensity", 0.0f, 1.2f)
+				 .SetTrans(Tween.TransitionType.Quad)
+				 .SetEase(Tween.EaseType.Out);
+
+			await ToSignal(tween, "finished");
+		}
 	}
 }

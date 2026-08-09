@@ -1,0 +1,75 @@
+[gd_scene format=3 uid="uid://bop832y7u2xgk"]
+
+[ext_resource type="ArrayMesh" uid="uid://dt2qvewogfukg" path="res://Objects/Portal/model.obj" id="1_aamt4"]
+[ext_resource type="Script" uid="uid://colwtcbo4k352" path="res://Portal.cs" id="2_lf6e3"]
+[ext_resource type="Texture2D" uid="uid://c5kv04jprbt1i" path="res://BlockTextures/portal0.png" id="3_lf6e3"]
+[ext_resource type="Texture2D" uid="uid://dgisq01vjuyio" path="res://BlockTextures/portal1.png" id="4_1cnrw"]
+[ext_resource type="Texture2D" uid="uid://k28dqlby05j0" path="res://BlockTextures/portal2.png" id="5_i63wp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bagdj"]
+size = Vector3(2, 3, 0.01)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t5hry"]
+transparency = 1
+albedo_texture = ExtResource("3_lf6e3")
+emission_enabled = true
+emission = Color(0.42745098, 0.5254902, 0.19215687, 1)
+emission_energy_multiplier = 3.0
+emission_texture = ExtResource("3_lf6e3")
+
+[sub_resource type="BoxMesh" id="BoxMesh_fcv7k"]
+material = SubResource("StandardMaterial3D_t5hry")
+size = Vector3(2, 3, 0.01)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eotyv"]
+transparency = 1
+albedo_texture = ExtResource("4_1cnrw")
+emission_enabled = true
+emission = Color(0.42745098, 0.5254902, 0.19215687, 1)
+emission_energy_multiplier = 3.0
+emission_texture = ExtResource("4_1cnrw")
+
+[sub_resource type="BoxMesh" id="BoxMesh_f0f65"]
+material = SubResource("StandardMaterial3D_eotyv")
+size = Vector3(2, 3, 0.01)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dtg8w"]
+transparency = 1
+albedo_texture = ExtResource("5_i63wp")
+emission_enabled = true
+emission = Color(0.42745098, 0.5254902, 0.19215687, 1)
+emission_energy_multiplier = 3.0
+emission_texture = ExtResource("5_i63wp")
+
+[sub_resource type="BoxMesh" id="BoxMesh_bagdj"]
+material = SubResource("StandardMaterial3D_dtg8w")
+size = Vector3(2, 3, 0.01)
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_lf6e3"]
+data = PackedVector3Array(1, 1, -1, 0, 1, -1, 1, 1, 0, 1, 1, 0, 0, 1, -1, 0, 1, 0, 0, 1, 0, 0, 1, -1, 0, 2, 0, 0, 2, 0, 0, 1, -1, 0, 2, -1, 0, 1, -1, 1, 1, -1, 0, 2, -1, 0, 2, -1, 1, 1, -1, 1, 2, -1, 1, 1, 0, 0, 1, 0, 1, 2, 0, 1, 2, 0, 0, 1, 0, 0, 2, 0, 2, 2, 0, 1, 2, 0, 2, 2, -1, 2, 2, -1, 1, 2, 0, 1, 2, -1, 2, 1, -1, 1, 1, -1, 2, 1, 0, 2, 1, 0, 1, 1, -1, 1, 1, 0, 1, 1, -1, 2, 1, -1, 1, 2, -1, 1, 2, -1, 2, 1, -1, 2, 2, -1, 2, 1, 0, 1, 1, 0, 2, 2, 0, 2, 2, 0, 1, 1, 0, 1, 2, 0, 3, 2, 0, 2, 2, 0, 3, 2, -1, 3, 2, -1, 2, 2, 0, 2, 2, -1, 3, 1, -1, 2, 1, -1, 3, 1, 0, 3, 1, 0, 2, 1, -1, 2, 1, 0, 2, 1, -1, 3, 1, -1, 2, 2, -1, 2, 2, -1, 3, 1, -1, 3, 2, -1, 3, 1, 0, 2, 1, 0, 3, 2, 0, 3, 2, 0, 2, 1, 0, 2, 2, 0, 4, 1, -1, 3, 1, -1, 4, 1, 0, 4, 1, 0, 3, 1, -1, 3, 1, 0, 4, 1, -1, 4, 1, 0, 4, 2, -1, 4, 2, -1, 4, 1, 0, 4, 2, 0, 3, 1, -1, 4, 1, -1, 3, 2, -1, 3, 2, -1, 4, 1, -1, 4, 2, -1, 4, 1, 0, 3, 1, 0, 4, 2, 0, 4, 2, 0, 3, 1, 0, 3, 2, 0, 1, 2, -1, 1, 2, 0, 1, 3, -1, 1, 3, -1, 1, 2, 0, 1, 3, 0, 0, 2, 0, 0, 2, -1, 0, 3, 0, 0, 3, 0, 0, 2, -1, 0, 3, -1, 0, 2, -1, 1, 2, -1, 0, 3, -1, 0, 3, -1, 1, 2, -1, 1, 3, -1, 1, 2, 0, 0, 2, 0, 1, 3, 0, 1, 3, 0, 0, 2, 0, 0, 3, 0, 4, 2, -1, 4, 2, 0, 4, 3, -1, 4, 3, -1, 4, 2, 0, 4, 3, 0, 3, 2, 0, 3, 2, -1, 3, 3, 0, 3, 3, 0, 3, 2, -1, 3, 3, -1, 3, 2, -1, 4, 2, -1, 3, 3, -1, 3, 3, -1, 4, 2, -1, 4, 3, -1, 4, 2, 0, 3, 2, 0, 4, 3, 0, 4, 3, 0, 3, 2, 0, 3, 3, 0, 1, 3, -1, 1, 3, 0, 1, 4, -1, 1, 4, -1, 1, 3, 0, 1, 4, 0, 0, 3, 0, 0, 3, -1, 0, 4, 0, 0, 4, 0, 0, 3, -1, 0, 4, -1, 0, 3, -1, 1, 3, -1, 0, 4, -1, 0, 4, -1, 1, 3, -1, 1, 4, -1, 1, 3, 0, 0, 3, 0, 1, 4, 0, 1, 4, 0, 0, 3, 0, 0, 4, 0, 4, 3, -1, 4, 3, 0, 4, 4, -1, 4, 4, -1, 4, 3, 0, 4, 4, 0, 3, 3, 0, 3, 3, -1, 3, 4, 0, 3, 4, 0, 3, 3, -1, 3, 4, -1, 3, 3, -1, 4, 3, -1, 3, 4, -1, 3, 4, -1, 4, 3, -1, 4, 4, -1, 4, 3, 0, 3, 3, 0, 4, 4, 0, 4, 4, 0, 3, 3, 0, 3, 4, 0, 1, 4, -1, 1, 4, 0, 1, 5, -1, 1, 5, -1, 1, 4, 0, 1, 5, 0, 0, 4, 0, 0, 4, -1, 0, 5, 0, 0, 5, 0, 0, 4, -1, 0, 5, -1, 0, 4, -1, 1, 4, -1, 0, 5, -1, 0, 5, -1, 1, 4, -1, 1, 5, -1, 1, 4, 0, 0, 4, 0, 1, 5, 0, 1, 5, 0, 0, 4, 0, 0, 5, 0, 4, 4, -1, 4, 4, 0, 4, 5, -1, 4, 5, -1, 4, 4, 0, 4, 5, 0, 3, 4, 0, 3, 4, -1, 3, 5, 0, 3, 5, 0, 3, 4, -1, 3, 5, -1, 3, 4, -1, 4, 4, -1, 3, 5, -1, 3, 5, -1, 4, 4, -1, 4, 5, -1, 4, 4, 0, 3, 4, 0, 4, 5, 0, 4, 5, 0, 3, 4, 0, 3, 5, 0, 1, 6, 0, 0, 6, 0, 1, 6, -1, 1, 6, -1, 0, 6, 0, 0, 6, -1, 0, 5, 0, 0, 5, -1, 0, 6, 0, 0, 6, 0, 0, 5, -1, 0, 6, -1, 0, 5, -1, 1, 5, -1, 0, 6, -1, 0, 6, -1, 1, 5, -1, 1, 6, -1, 1, 5, 0, 0, 5, 0, 1, 6, 0, 1, 6, 0, 0, 5, 0, 0, 6, 0, 2, 6, 0, 1, 6, 0, 2, 6, -1, 2, 6, -1, 1, 6, 0, 1, 6, -1, 2, 5, -1, 1, 5, -1, 2, 5, 0, 2, 5, 0, 1, 5, -1, 1, 5, 0, 1, 5, -1, 2, 5, -1, 1, 6, -1, 1, 6, -1, 2, 5, -1, 2, 6, -1, 2, 5, 0, 1, 5, 0, 2, 6, 0, 2, 6, 0, 1, 5, 0, 1, 6, 0, 3, 6, 0, 2, 6, 0, 3, 6, -1, 3, 6, -1, 2, 6, 0, 2, 6, -1, 3, 5, -1, 2, 5, -1, 3, 5, 0, 3, 5, 0, 2, 5, -1, 2, 5, 0, 2, 5, -1, 3, 5, -1, 2, 6, -1, 2, 6, -1, 3, 5, -1, 3, 6, -1, 3, 5, 0, 2, 5, 0, 3, 6, 0, 3, 6, 0, 2, 5, 0, 2, 6, 0, 4, 6, 0, 3, 6, 0, 4, 6, -1, 4, 6, -1, 3, 6, 0, 3, 6, -1, 4, 5, -1, 4, 5, 0, 4, 6, -1, 4, 6, -1, 4, 5, 0, 4, 6, 0, 3, 5, -1, 4, 5, -1, 3, 6, -1, 3, 6, -1, 4, 5, -1, 4, 6, -1, 4, 5, 0, 3, 5, 0, 4, 6, 0, 4, 6, 0, 3, 5, 0, 3, 6, 0)
+
+[node name="Portal" type="MeshInstance3D" unique_id=1400798563]
+mesh = ExtResource("1_aamt4")
+script = ExtResource("2_lf6e3")
+
+[node name="PortalTrigger" type="Area3D" parent="." unique_id=327943700]
+
+[node name="PortalGlass" type="CollisionShape3D" parent="PortalTrigger" unique_id=1156401644]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3.5, -0.5)
+shape = SubResource("BoxShape3D_bagdj")
+
+[node name="Layer1" type="MeshInstance3D" parent="PortalTrigger/PortalGlass" unique_id=1457770618]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)
+mesh = SubResource("BoxMesh_fcv7k")
+
+[node name="Layer2" type="MeshInstance3D" parent="PortalTrigger/PortalGlass" unique_id=1954835546]
+mesh = SubResource("BoxMesh_f0f65")
+
+[node name="Layer3" type="MeshInstance3D" parent="PortalTrigger/PortalGlass" unique_id=1227343045]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.05)
+mesh = SubResource("BoxMesh_bagdj")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=772905839]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=465323698]
+shape = SubResource("ConcavePolygonShape3D_lf6e3")

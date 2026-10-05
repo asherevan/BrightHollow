@@ -5,13 +5,18 @@ using Godot;
 
 public partial class Block : Resource
 {
-	[Export] public string Id { get; set; }
+	[Export] public int Id { get; set; }
 
 	[Export] public Texture2D Texture { get; set; }
 
 	[Export] public Texture2D TopTexture { get; set; }
 
 	[Export] public Texture2D BottomTexture { get; set; }
+
+	// Empty uses a full cube; configured boxes are local to the block cell.
+	[Export] public Godot.Collections.Array<Aabb> ShapeBoxes { get; set; } = new();
+
+	[Export] public bool OverlapSideFacesAtCorners { get; set; } = false;
 
 	[Export] public AudioStream BreakSound { get; set; }
 
@@ -20,6 +25,8 @@ public partial class Block : Resource
 	[Export] public AudioStream WalkSound { get; set; }
 
 	[Export] public AudioStream PlaceSound { get; set; }
+
+	[Export] public bool IsTransparent = false;
 
 	private int StrengthRemaining { get; set; }
 

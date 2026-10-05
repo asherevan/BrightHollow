@@ -51,8 +51,11 @@ public partial class Chunk : StaticBody3D
 	private static readonly int[] _right = new int[] { 3, 1, 5, 7 };
 	private static readonly int[] _back = new int[] { 7, 5, 4, 6 };
 	private static readonly int[] _front = new int[] { 2, 0, 1, 3 };
+	private static readonly Aabb[] _fullCubeShape = { new Aabb(Vector3.Zero, Vector3.One) };
+	private const float ShapeBoundaryEpsilon = 0.0001f;
 	
 	private SurfaceTool _surfaceTool = new();
+	private SurfaceTool _transparentSurfaceTool = new();
 	
 	private Block[,,]  _blocks = new Block[dimensions.X, dimensions.Y, dimensions.Z];
 
@@ -60,7 +63,11 @@ public partial class Chunk : StaticBody3D
 
 	private int _maxFilledY = 0;
 	private bool _hasFaces = false;
+	private bool _hasOpaqueFaces = false;
+	private bool _hasTransparentFaces = false;
 	private bool _needsMaxYRecalc = false;
+
+	public bool _hasBeenModified = false;
 
 	public Vector2I ChunkPosition { get; private set; }
 
@@ -92,9 +99,24 @@ public partial class Chunk : StaticBody3D
 
 	public void Generate()
 	{
+		ClearDecorations();
+		var saveData = ChunkSaver.LoadChunk(ChunkManager.Instance.WorldName, ChunkPosition.X, ChunkPosition.Y);
+
+		if (saveData?.BlockIds != null &&
+			saveData.BlockIds.GetLength(0) == dimensions.X &&
+			saveData.BlockIds.GetLength(1) == dimensions.Y &&
+			saveData.BlockIds.GetLength(2) == dimensions.Z)
+		{
+			_blocks = BlockIDsToBlocks(saveData.BlockIds);
+			RebuildLoadedChunkMetadata(saveData.SurfaceHeights);
+			_hasBeenModified = false;
+			return;
+		}
+
+		_hasBeenModified = true;
+
 		_maxFilledY = 0;
 		_needsMaxYRecalc = false;
-		ClearDecorations();
 		for (int x = 0; x < dimensions.X; x++)
 		{
 			for (int z = 0; z < dimensions.Z; z++)
@@ -200,11 +222,57 @@ public partial class Chunk : StaticBody3D
 		}
 	}
 
+	private void RebuildLoadedChunkMetadata(int[,] savedSurfaceHeights)
+	{
+		_maxFilledY = 0;
+		_needsMaxYRecalc = false;
+
+		for (int x = 0; x < dimensions.X; x++)
+		{
+			for (int z = 0; z < dimensions.Z; z++)
+			{
+				if (savedSurfaceHeights != null &&
+					savedSurfaceHeights.GetLength(0) == dimensions.X &&
+					savedSurfaceHeights.GetLength(1) == dimensions.Z)
+				{
+					_surfaceHeights[x, z] = savedSurfaceHeights[x, z];
+				}
+				else
+				{
+					_surfaceHeights[x, z] = 0;
+				}
+
+				for (int y = dimensions.Y - 1; y >= 0; y--)
+				{
+					if (_blocks[x, y, z] == BlockManager.Instance.Air)
+					{
+						continue;
+					}
+
+					if (savedSurfaceHeights == null ||
+						savedSurfaceHeights.GetLength(0) != dimensions.X ||
+						savedSurfaceHeights.GetLength(1) != dimensions.Z)
+					{
+						_surfaceHeights[x, z] = y;
+					}
+					if (y > _maxFilledY)
+					{
+						_maxFilledY = y;
+					}
+					break;
+				}
+			}
+		}
+	}
+
 	public void Update()
 	{
 		_surfaceTool.Begin(Mesh.PrimitiveType.Triangles);
+		_transparentSurfaceTool.Begin(Mesh.PrimitiveType.Triangles);
 
 		_hasFaces = false;
+		_hasOpaqueFaces = false;
+		_hasTransparentFaces = false;
 
 		if (_needsMaxYRecalc)
 		{
@@ -259,8 +327,17 @@ public partial class Chunk : StaticBody3D
 			return;
 		}
 
-		_surfaceTool.SetMaterial(BlockManager.Instance.ChunkMaterial);
-		var mesh = _surfaceTool.Commit();
+		var mesh = new ArrayMesh();
+		if (_hasOpaqueFaces)
+		{
+			_surfaceTool.SetMaterial(BlockManager.Instance.ChunkMaterial);
+			_surfaceTool.Commit(mesh);
+		}
+		if (_hasTransparentFaces)
+		{
+			_transparentSurfaceTool.SetMaterial(BlockManager.Instance.TransparentChunkMaterial);
+			_transparentSurfaceTool.Commit(mesh);
+		}
 
 		MeshInstance.Mesh = mesh;
 		if (mesh != null)
@@ -275,40 +352,192 @@ public partial class Chunk : StaticBody3D
 
 		if (block == BlockManager.Instance.Air) return;
 
-		if (CheckTransparent(blockPosition + Vector3I.Up))
+		var shapeBoxes = block.ShapeBoxes;
+		if (shapeBoxes == null || shapeBoxes.Count == 0)
 		{
-			CreateFaceMesh(_top, blockPosition, block.TopTexture ?? block.Texture);
+			foreach (var shapeBox in _fullCubeShape)
+			{
+				CreateBoxMesh(block, shapeBox, blockPosition);
+			}
+			return;
 		}
 
-		if (CheckTransparent(blockPosition + Vector3I.Down))
+		foreach (var shapeBox in shapeBoxes)
 		{
-			CreateFaceMesh(_bottom, blockPosition, block.BottomTexture ?? block.Texture);
-		}
-
-		if (CheckTransparent(blockPosition + Vector3I.Left))
-		{
-			CreateFaceMesh(_left, blockPosition, block.Texture);
-		}
-
-		if (CheckTransparent(blockPosition + Vector3I.Right))
-		{
-			CreateFaceMesh(_right, blockPosition, block.Texture);
-		}
-
-		if (CheckTransparent(blockPosition + Vector3I.Forward))
-		{
-			CreateFaceMesh(_front, blockPosition, block.Texture);
-		}
-
-		if (CheckTransparent(blockPosition + Vector3I.Back))
-		{
-			CreateFaceMesh(_back, blockPosition, block.Texture);
+			CreateBoxMesh(block, shapeBox, blockPosition);
 		}
 	}
 
-	private void CreateFaceMesh(int[] face, Vector3I blockPosition, Texture2D texture)
+	private void CreateBoxMesh(Block block, Aabb shapeBox, Vector3I blockPosition)
+	{
+		CreateBoxFaceMesh(block, shapeBox, _top, Vector3I.Up, block.TopTexture ?? block.Texture, blockPosition);
+		CreateBoxFaceMesh(block, shapeBox, _bottom, Vector3I.Down, block.BottomTexture ?? block.Texture, blockPosition);
+		CreateBoxFaceMesh(block, shapeBox, _left, Vector3I.Left, block.Texture, blockPosition);
+		CreateBoxFaceMesh(block, shapeBox, _right, Vector3I.Right, block.Texture, blockPosition);
+		CreateBoxFaceMesh(block, shapeBox, _front, Vector3I.Forward, block.Texture, blockPosition);
+		CreateBoxFaceMesh(block, shapeBox, _back, Vector3I.Back, block.Texture, blockPosition);
+	}
+
+	private void CreateBoxFaceMesh(Block block, Aabb shapeBox, int[] face, Vector3I direction, Texture2D texture, Vector3I blockPosition)
+	{
+		if (!ShouldRenderBoxFace(block, shapeBox, direction, blockPosition))
+		{
+			return;
+		}
+
+		var boxEnd = shapeBox.End;
+		var vertices = new Vector3[4];
+		for (int i = 0; i < face.Length; i++)
+		{
+			var cubeVertex = _vertices[face[i]];
+			var x = cubeVertex.X == 0 ? shapeBox.Position.X : boxEnd.X;
+			var y = cubeVertex.Y == 0 ? shapeBox.Position.Y : boxEnd.Y;
+			var z = cubeVertex.Z == 0 ? shapeBox.Position.Z : boxEnd.Z;
+			if (block.OverlapSideFacesAtCorners && direction.X != 0)
+			{
+				z = cubeVertex.Z;
+			}
+			else if (block.OverlapSideFacesAtCorners && direction.Z != 0)
+			{
+				x = cubeVertex.X;
+			}
+			else if (block.OverlapSideFacesAtCorners && direction.Y != 0)
+			{
+				x = cubeVertex.X;
+				z = cubeVertex.Z;
+			}
+
+			vertices[i] = blockPosition + new Vector3(x, y, z);
+		}
+
+		CreateFaceMesh(vertices, blockPosition, texture, block.IsTransparent);
+	}
+
+	private bool ShouldRenderBoxFace(Block block, Aabb shapeBox, Vector3I direction, Vector3I blockPosition)
+	{
+		if (block.IsTransparent)
+		{
+			return true;
+		}
+
+		var axis = direction.X != 0 ? 0 : direction.Y != 0 ? 1 : 2;
+		var positiveDirection = direction.X + direction.Y + direction.Z > 0;
+		var faceCoordinate = GetAxisValue(positiveDirection ? shapeBox.End : shapeBox.Position, axis);
+		var cellBoundary = positiveDirection ? 1f : 0f;
+
+		if (Mathf.Abs(faceCoordinate - cellBoundary) > ShapeBoundaryEpsilon)
+		{
+			return true;
+		}
+
+		var neighborPosition = blockPosition + direction;
+		var neighbor = GetBlockAtMeshPosition(neighborPosition);
+		if (neighbor == BlockManager.Instance.Air)
+		{
+			return true;
+		}
+
+		if (neighbor == null)
+		{
+			return true;
+		}
+
+		if (neighbor.IsTransparent)
+		{
+			return true;
+		}
+
+		var neighborBoxes = neighbor.ShapeBoxes;
+		if (neighborBoxes == null || neighborBoxes.Count == 0)
+		{
+			return !DoesBoxCoverFace(_fullCubeShape[0], shapeBox, axis, positiveDirection);
+		}
+
+		foreach (var neighborBox in neighborBoxes)
+		{
+			if (DoesBoxCoverFace(neighborBox, shapeBox, axis, positiveDirection))
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private static bool DoesBoxCoverFace(Aabb neighborBox, Aabb shapeBox, int axis, bool positiveDirection)
+	{
+		var oppositeCoordinate = GetAxisValue(positiveDirection ? neighborBox.Position : neighborBox.End, axis);
+		var oppositeBoundary = positiveDirection ? 0f : 1f;
+		if (Mathf.Abs(oppositeCoordinate - oppositeBoundary) > ShapeBoundaryEpsilon)
+		{
+			return false;
+		}
+
+		for (int otherAxis = 0; otherAxis < 3; otherAxis++)
+		{
+			if (otherAxis == axis)
+			{
+				continue;
+			}
+
+			var faceMin = GetAxisValue(shapeBox.Position, otherAxis);
+			var faceMax = GetAxisValue(shapeBox.End, otherAxis);
+			var neighborMin = GetAxisValue(neighborBox.Position, otherAxis);
+			var neighborMax = GetAxisValue(neighborBox.End, otherAxis);
+			if (neighborMin > faceMin + ShapeBoundaryEpsilon || neighborMax < faceMax - ShapeBoundaryEpsilon)
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private static float GetAxisValue(Vector3 value, int axis)
+	{
+		return axis switch
+		{
+			0 => value.X,
+			1 => value.Y,
+			_ => value.Z
+		};
+	}
+
+	private Block GetBlockAtMeshPosition(Vector3I blockPosition)
+	{
+		if (blockPosition.X >= 0 && blockPosition.X < dimensions.X &&
+			blockPosition.Y >= 0 && blockPosition.Y < dimensions.Y &&
+			blockPosition.Z >= 0 && blockPosition.Z < dimensions.Z)
+		{
+			return _blocks[blockPosition.X, blockPosition.Y, blockPosition.Z];
+		}
+
+		if (ChunkManager.Instance == null)
+		{
+			return BlockManager.Instance.Air;
+		}
+
+		var globalBlockPosition = new Vector3I(
+			ChunkPosition.X * dimensions.X + blockPosition.X,
+			blockPosition.Y,
+			ChunkPosition.Y * dimensions.Z + blockPosition.Z);
+
+		return ChunkManager.Instance.GetBlockAtGlobalPosition(globalBlockPosition);
+	}
+
+	private void CreateFaceMesh(Vector3[] vertices, Vector3I blockPosition, Texture2D texture, bool isTransparent)
 	{
 		_hasFaces = true;
+		if (isTransparent)
+		{
+			_hasTransparentFaces = true;
+		}
+		else
+		{
+			_hasOpaqueFaces = true;
+		}
+
+		var surfaceTool = isTransparent ? _transparentSurfaceTool : _surfaceTool;
 		var texturePosition = BlockManager.Instance.GetTextureAtlasPosition(texture);
 		var textureAtlasSize = BlockManager.Instance.TextureAtlasSize;
 
@@ -316,16 +545,15 @@ public partial class Chunk : StaticBody3D
 		var uvWidth = 1f / textureAtlasSize.X;
 		var uvHeight = 1f / textureAtlasSize.Y;
 
-		var uvA = uvOffset + new Vector2(0, 0);
+		var uvA = uvOffset;
 		var uvB = uvOffset + new Vector2(0, uvHeight);
 		var uvC = uvOffset + new Vector2(uvWidth, uvHeight);
 		var uvD = uvOffset + new Vector2(uvWidth, 0);
 
-		var a = _vertices[face[0]] + blockPosition;
-		var b = _vertices[face[1]] + blockPosition;
-		var c = _vertices[face[2]] + blockPosition;
-		var d = _vertices[face[3]] + blockPosition;
-
+		var a = vertices[0];
+		var b = vertices[1];
+		var c = vertices[2];
+		var d = vertices[3];
 		var uvTriangle1 = new Vector2[] { uvA, uvB, uvC };
 		var uvTriangle2 = new Vector2[] { uvA, uvC, uvD };
 
@@ -335,8 +563,8 @@ public partial class Chunk : StaticBody3D
 		var normal = ((Vector3)(c - a)).Cross(((Vector3)(b-a))).Normalized();
 		var normals = new Vector3[] { normal, normal, normal };
 
-		_surfaceTool.AddTriangleFan(triangle1, uvTriangle1, normals: normals);
-		_surfaceTool.AddTriangleFan(triangle2, uvTriangle2, normals: normals);
+		surfaceTool.AddTriangleFan(triangle1, uvTriangle1, normals: normals);
+		surfaceTool.AddTriangleFan(triangle2, uvTriangle2, normals: normals);
 	}
 
 	private void PlaceDecorations()
@@ -493,32 +721,22 @@ public partial class Chunk : StaticBody3D
 		}
 	}
 
-	private bool CheckTransparent(Vector3I blockPosition)
-	{
-		if (blockPosition.X >= 0 && blockPosition.X < dimensions.X &&
-			blockPosition.Y >= 0 && blockPosition.Y < dimensions.Y &&
-			blockPosition.Z >= 0 && blockPosition.Z < dimensions.Z)
-		{
-			return _blocks[blockPosition.X, blockPosition.Y, blockPosition.Z] == BlockManager.Instance.Air;
-		}
-
-		if (ChunkManager.Instance == null)
-		{
-			return true;
-		}
-
-		var globalBlockPosition = new Vector3I(
-			ChunkPosition.X * dimensions.X + blockPosition.X,
-			blockPosition.Y,
-			ChunkPosition.Y * dimensions.Z + blockPosition.Z);
-
-		var block = ChunkManager.Instance.GetBlockAtGlobalPosition(globalBlockPosition);
-		return block == BlockManager.Instance.Air;
-	}
-
 	public void SetBlock(Vector3I blockPosition, Block block)
 	{
+		if (block == null)
+		{
+			throw new ArgumentNullException(nameof(block));
+		}
+
+		if (blockPosition.X < 0 || blockPosition.X >= dimensions.X ||
+			blockPosition.Y < 0 || blockPosition.Y >= dimensions.Y ||
+			blockPosition.Z < 0 || blockPosition.Z >= dimensions.Z)
+		{
+			throw new ArgumentOutOfRangeException(nameof(blockPosition), "Block position must be inside the chunk.");
+		}
+
 		_blocks[blockPosition.X, blockPosition.Y, blockPosition.Z] = block;
+		_hasBeenModified = true;
 
 		// Maintain an approximate _maxFilledY. If we add a block above current max, grow it.
 		if (block != BlockManager.Instance.Air && blockPosition.Y > _maxFilledY)
@@ -553,6 +771,48 @@ public partial class Chunk : StaticBody3D
 			return 0;
 		}
 		return _surfaceHeights[x, z];
+	}
+
+	public int[,,] GetBlockIDs()
+	{
+		int[,,] IDs = new int[dimensions.X, dimensions.Y, dimensions.Z];
+
+		for (int x = 0; x < IDs.GetLength(0); x++)
+		{
+			for (int y = 0; y < IDs.GetLength(1); y++)
+			{
+				for (int z = 0; z < IDs.GetLength(2); z++)
+				{
+					var block = _blocks[x, y, z];
+					IDs[x, y, z] = block != null ? block.Id : (BlockManager.Instance != null && BlockManager.Instance.Air != null ? BlockManager.Instance.Air.Id : -1);
+				}
+			}
+		}
+
+		return IDs;
+	}
+
+	public Block[,,] BlockIDsToBlocks(int[,,] ids)
+	{
+		if (ids == null)
+		{
+			return new Block[dimensions.X, dimensions.Y, dimensions.Z];
+		}
+
+		var blocks = new Block[ids.GetLength(0), ids.GetLength(1), ids.GetLength(2)];
+		for (int x = 0; x < ids.GetLength(0); x++)
+		{
+			for (int y = 0; y < ids.GetLength(1); y++)
+			{
+				for (int z = 0; z < ids.GetLength(2); z++)
+				{
+					var id = ids[x, y, z];
+					blocks[x, y, z] = BlockManager.Instance != null ? BlockManager.Instance.GetBlockById(id) ?? BlockManager.Instance.Air : null;
+				}
+			}
+		}
+
+		return blocks;
 	}
 
 } // Outer chunk class braces

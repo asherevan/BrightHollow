@@ -28,6 +28,12 @@ public partial class BlockManager : Node
 	[Export]
 	public Block Barrier { get; set; }
 
+	[Export] 
+	public Block Cactus { get; set; }
+
+	[Export]
+	public Block Leaves { get; set; }
+
 	// Configure biome resources in the editor to drive terrain variation.
 	[Export]
 	public Biome[] Biomes { get; set; } = Array.Empty<Biome>();
@@ -38,6 +44,7 @@ public partial class BlockManager : Node
 
 	public Biome DefaultBiome => Biomes != null && Biomes.Length > 0 ? Biomes[0] : null;
 
+	private readonly Dictionary<int, Block> _blocksById = new();
 	private readonly Dictionary<Texture2D, Vector2I> _atlasLookup = new();
 
 	private int _gridWidth = 4;
@@ -51,11 +58,45 @@ public partial class BlockManager : Node
 
 	public StandardMaterial3D ChunkMaterial { get; private set; }
 
+	public StandardMaterial3D TransparentChunkMaterial { get; private set; }
+
+	public void BuildBlockDictionary()
+	{
+		_blocksById.Clear();
+
+		var blocks = new[] { Air, Stone, Dirt, Grass, Water, Sand, Barrier, Cactus, Leaves };
+		foreach (var block in blocks)
+		{
+			if (block == null)
+			{
+				continue;
+			}
+
+			if (block.Id == 0 || block.Id < 0)
+			{
+				continue;
+			}
+
+			if (_blocksById.ContainsKey(block.Id))
+			{
+				GD.PushWarning($"Duplicate block Id '{block.Id}' in BlockManager. The later one will be used.");
+			}
+
+			_blocksById[block.Id] = block;
+		}
+	}
+
+	public Block GetBlockById(int id)
+	{
+		return _blocksById.TryGetValue(id, out var block) ? block : null;
+	}
+
 	public override void _Ready()
 	{
 		Instance = this;
+		BuildBlockDictionary();
 
-		var blockTextures = new Block[] { Air, Stone, Dirt, Grass, Water, Sand, Barrier }
+		var blockTextures = new Block[] { Air, Stone, Dirt, Grass, Water, Sand, Barrier, Cactus, Leaves }
 			.Concat(Biomes?.SelectMany(biome => biome.Blocks) ?? Array.Empty<Block>())
 			.Where(block => block is not null)
 			.SelectMany(block => block.Textures)
@@ -92,7 +133,16 @@ public partial class BlockManager : Node
 		ChunkMaterial = new()
 		{
 			AlbedoTexture = textureAtlas,
-			TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest
+			TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+			Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor
+		};
+
+		TransparentChunkMaterial = new()
+		{
+			AlbedoTexture = textureAtlas,
+			TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+			Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
+			CullMode = BaseMaterial3D.CullModeEnum.Disabled
 		};
 
 		TextureAtlasSize = new Vector2(_gridWidth, _gridHeight);

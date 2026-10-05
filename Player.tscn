@@ -11,13 +11,21 @@ shader_parameter/warp_intensity = 0.0
 height = 1.9
 radius = 0.4
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kpjcp"]
+transparency = 1
+albedo_color = Color(1, 1, 0.63529414, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_player_block_highlight"]
+material = SubResource("StandardMaterial3D_kpjcp")
+size = Vector3(1.005, 1.005, 1.005)
+
 [node name="Player" type="CharacterBody3D" unique_id=508202163 node_paths=PackedStringArray("Head", "Camera", "RayCast", "BlockHighlight")]
-velocity = Vector3(0, -330.90817, 0)
 script = ExtResource("1_xhfnw")
 Head = NodePath("Head")
 Camera = NodePath("Head/Camera3D")
 RayCast = NodePath("Head/Camera3D/RayCast3D")
-BlockHighlight = NodePath("")
+BlockHighlight = NodePath("BlockHighlight")
+EdgeDetectionOffset = 0.2
 
 [node name="TransitionLayer" type="CanvasLayer" parent="." unique_id=1872711114]
 
@@ -28,6 +36,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+color = Color(0, 0, 0, 1)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1374998446]
 shape = SubResource("CylinderShape3D_0rwas")
@@ -36,7 +45,10 @@ shape = SubResource("CylinderShape3D_0rwas")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7230354, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Head" unique_id=140424862]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.25)
 
 [node name="RayCast3D" type="RayCast3D" parent="Head/Camera3D" unique_id=2019031377]
 target_position = Vector3(0, 0, -5)
+
+[node name="BlockHighlight" type="MeshInstance3D" parent="." unique_id=742394120]
+visible = false
+mesh = SubResource("BoxMesh_player_block_highlight")

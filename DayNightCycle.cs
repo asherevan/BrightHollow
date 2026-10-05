@@ -14,10 +14,16 @@ public partial class DayNightCycle : DirectionalLight3D
 
 	private WorldEnvironment _worldEnv;
 	private float _sunAngle = 0.0f;
+	public float SunAngle => _sunAngle;
 
 	public override void _Ready()
 	{
 		_sunAngle = Rotation.X; //
+		if (ChunkSaver.LoadWorldTime(ChunkManager.SelectedWorldName) is float savedTime)
+		{
+			_sunAngle = Mathf.PosMod(savedTime, Mathf.Tau);
+			Rotation = new Vector3(_sunAngle, Rotation.Y, Rotation.Z);
+		}
 
 		// Try to automatically find the WorldEnvironment node in the scene tree
 		_worldEnv = GetTree().Root.FindChild("WorldEnvironment", true, false) as WorldEnvironment;

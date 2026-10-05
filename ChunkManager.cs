@@ -8,6 +8,9 @@ using System.Threading;
 
 public partial class ChunkManager : Node
 {
+	public static string SelectedWorldName { get; set; } = "DefaultWorld";
+	public string WorldName { get; private set; } = "DefaultWorld";
+
 	public static ChunkManager Instance { get; private set; }
 
 	private Dictionary<Chunk, Vector2I> _chunkToPosition = new();
@@ -45,6 +48,13 @@ public partial class ChunkManager : Node
 	public override void _Ready()
 	{
 		Instance = this;
+		WorldName = SelectedWorldName;
+
+		var savedPlayerPosition = ChunkSaver.LoadPlayerPosition(WorldName);
+		if (savedPlayerPosition.HasValue)
+		{
+			_playerPosition = savedPlayerPosition.Value;
+		}
 
 		InitializeNoise();
 
@@ -65,13 +75,15 @@ public partial class ChunkManager : Node
 			chunk.DecorationNoise = DecorationNoise;
 		}
 
+		var playerChunkX = Mathf.FloorToInt(_playerPosition.X / Chunk.dimensions.X);
+		var playerChunkZ = Mathf.FloorToInt(_playerPosition.Z / Chunk.dimensions.Z);
 		for (int x = 0; x < _width; x++)
 		{
 			for (int y = 0; y < _width; y++)
 			{
 				var index = (y * _width) + x;
 				var halfwidth = Mathf.FloorToInt(_width / 2f);
-				_chunks[index].SetChunkPosition(new Vector2I(x - halfwidth, y - halfwidth));
+				_chunks[index].SetChunkPosition(new Vector2I(playerChunkX + x - halfwidth, playerChunkZ + y - halfwidth));
 			}
 		}
 
@@ -81,28 +93,44 @@ public partial class ChunkManager : Node
 		}
 	}
 
+	public override void _ExitTree()
+	{
+		if (Instance == this)
+		{
+			Instance = null;
+		}
+	}
+
 	public void UpdateChunkPosition(Chunk chunk, Vector2I currentPosition, Vector2I previousPosition)
 	{
-		if (_positionToChunk.TryGetValue(previousPosition, out var chunkAtPosition) && chunkAtPosition == chunk)
+		lock (_positionToChunk)
 		{
-			_positionToChunk.Remove(previousPosition);
-		}
+			if (_positionToChunk.TryGetValue(previousPosition, out var chunkAtPosition) && chunkAtPosition == chunk)
+			{
+				_positionToChunk.Remove(previousPosition);
+			}
 
-		_chunkToPosition[chunk] = currentPosition;
-		_positionToChunk[currentPosition] = chunk;
+			_chunkToPosition[chunk] = currentPosition;
+			_positionToChunk[currentPosition] = chunk;
+		}
 	}
 
 	private void InitializeNoise()
 	{
-		_computedSeed = Seed;
-		if (_computedSeed == 0 && RandomizeSeed)
+		if (!ChunkSaver.TryLoadWorldSeed(WorldName, out _computedSeed))
 		{
-			_computedSeed = (int)GD.Randi();
-		}
+			_computedSeed = Seed;
+			if (_computedSeed == 0 && RandomizeSeed)
+			{
+				_computedSeed = (int)GD.Randi();
+			}
 
-		if (_computedSeed == 0)
-		{
-			_computedSeed = 1;
+			if (_computedSeed == 0)
+			{
+				_computedSeed = 1;
+			}
+
+			ChunkSaver.SaveWorldSeed(WorldName, _computedSeed);
 		}
 
 		TerrainNoise = CreateNoise(_computedSeed + 1000, 0.02f);
@@ -215,16 +243,16 @@ public partial class ChunkManager : Node
 		return BlockManager.Instance.Air;
 	}
 
-    public override void _PhysicsProcess(double delta)
-    {
-		if (!Engine.IsEditorHint())
+	public override void _PhysicsProcess(double delta)
+	{
+		if (!Engine.IsEditorHint() && Player.Instance != null && IsInstanceValid(Player.Instance))
 		{
-        	lock (_playerPositionLock)
+			lock (_playerPositionLock)
 			{
 				_playerPosition = Player.Instance.GlobalPosition;
 			}
 		}
-    }
+	}
 
 	private void ThreadProcess()
 	{
@@ -239,7 +267,14 @@ public partial class ChunkManager : Node
 
 			foreach (var chunk in _chunks)
 			{
-				var chunkPosition = _chunkToPosition[chunk];
+				Vector2I chunkPosition;
+				lock (_positionToChunk)
+				{
+					if (!_chunkToPosition.TryGetValue(chunk, out chunkPosition))
+					{
+						continue;
+					}
+				}
 
 				var chunkX = chunkPosition.X;
 				var chunkZ = chunkPosition.Y;
@@ -250,15 +285,31 @@ public partial class ChunkManager : Node
 				if (newChunkX != chunkX || newChunkZ != chunkZ)
 				{
 					if (_structureInstances.TryGetValue(chunkPosition, out var oldStructure))
-    				{
-    				    if (IsInstanceValid(oldStructure))
-    				    {
-    				        oldStructure.CallDeferred(Node.MethodName.QueueFree);
-    				    }
-    				    _structureInstances.Remove(chunkPosition);
-    				}
-					
-					lock(_positionToChunk)
+					{
+						if (IsInstanceValid(oldStructure))
+						{
+							oldStructure.CallDeferred(Node.MethodName.QueueFree);
+						}
+						_structureInstances.Remove(chunkPosition);
+					}
+
+					if (chunk != null)
+					{
+						if (chunk._hasBeenModified)
+						{
+							ChunkSaver.SaveChunk(WorldName, chunkPosition.X, chunkPosition.Y, chunk.GetBlockIDs(), chunk._surfaceHeights);
+							chunk._hasBeenModified = false;
+						}
+					}
+
+					Vector3 playerPosition;
+					lock (_playerPositionLock)
+					{
+						playerPosition = _playerPosition;
+					}
+					ChunkSaver.SavePlayerPosition(WorldName, playerPosition);
+
+					lock (_positionToChunk)
 					{
 						if (_positionToChunk.ContainsKey(chunkPosition))
 						{
@@ -266,7 +317,6 @@ public partial class ChunkManager : Node
 						}
 
 						var newPosition = new Vector2I(newChunkX, newChunkZ);
-
 						_chunkToPosition[chunk] = newPosition;
 						_positionToChunk[newPosition] = chunk;
 
@@ -288,5 +338,50 @@ public partial class ChunkManager : Node
 		int height = chunk._surfaceHeights[pos.X, pos.Y];
 
 		return height;
+	}
+
+	public void SaveChunks()
+	{
+		List<(Chunk Chunk, Vector2I Position)> chunksToSave;
+		lock (_positionToChunk)
+		{
+			chunksToSave = _chunks
+				.Where(chunk => chunk != null && _chunkToPosition.ContainsKey(chunk))
+				.Select(chunk => (chunk, _chunkToPosition[chunk]))
+				.ToList();
+		}
+
+		foreach (var (chunk, chunkPosition) in chunksToSave)
+		{
+			if (chunk._hasBeenModified)
+			{
+				ChunkSaver.SaveChunk(WorldName, chunkPosition.X, chunkPosition.Y, chunk.GetBlockIDs(), chunk._surfaceHeights);
+				chunk._hasBeenModified = false;
+			}
+		}
+
+		var playerPosition = _playerPosition;
+		if (Player.Instance != null && IsInstanceValid(Player.Instance))
+		{
+			playerPosition = Player.Instance.GlobalPosition;
+			lock (_playerPositionLock)
+			{
+				_playerPosition = playerPosition;
+			}
+		}
+		ChunkSaver.SavePlayerPosition(WorldName, playerPosition);
+		ChunkSaver.SaveWorldSeed(WorldName, _computedSeed);
+		if (GetParent().GetNodeOrNull<DayNightCycle>("DirectionalLight3D") is DayNightCycle dayNightCycle)
+		{
+			ChunkSaver.SaveWorldTime(WorldName, dayNightCycle.SunAngle);
+		}
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationWMCloseRequest && !Engine.IsEditorHint())
+		{
+			SaveChunks();
+		}
 	}
 }

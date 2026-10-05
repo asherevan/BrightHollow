@@ -46,6 +46,8 @@ public partial class PauseMenu : CanvasLayer
 
 	private void OnMainMenuButtonPressed()
 	{
+		ChunkManager.Instance.SaveChunks();
+
 		GetTree().Paused = false; // Unpause engine before shifting scenes
 		GetTree().ChangeSceneToFile("res://Lobby.tscn");
 	}
